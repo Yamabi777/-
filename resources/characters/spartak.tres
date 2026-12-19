@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/character_data.gd" id="1_char"]
+
+[resource]
+script = ExtResource("1_char")
+character_id = "spartak"
+display_name = "Спартак"
+subtitle = "Русые волосы до плеч с пробором · серая футболка · клетчатые шорты · босиком"
+model_scene = null
+model_note = "male_base_mesh.glb (56 костей Rigify) + vertex-color внешность (CharacterMeshBuilder)"
+height_scale = 0.92
+shoulder_scale = 0.92
+skin_color = Color(0.86275, 0.67451, 0.54902, 1)
+hair_color = Color(0.60392, 0.47843, 0.32157, 1)
+top_color = Color(0.59608, 0.60784, 0.61961, 1)
+bottom_color = Color(0.39608, 0.41569, 0.44706, 1)
+accent_color = Color(0.29020, 0.30980, 0.34510, 1)
+shoe_color = Color(0.86275, 0.67451, 0.54902, 1)
+hair_style = "long_part"
+outfit_style = "oversize_tee"
+accessories = PackedStringArray("plaid", "barefoot")
+is_hero = true
+emote_names = PackedStringArray("joy", "sad", "angry", "surprise", "laugh", "greet", "dance", "bow")

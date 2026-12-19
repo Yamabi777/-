@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/character_data.gd" id="1_char"]
+
+[resource]
+script = ExtResource("1_char")
+character_id = "igor"
+display_name = "Игорь"
+subtitle = "Терракотово-коричневый лонгслив · джинсы с серым камуфляжем"
+model_scene = null
+model_note = "male_base_mesh.glb (56 костей Rigify) + vertex-color внешность (CharacterMeshBuilder)"
+height_scale = 0.91
+shoulder_scale = 1.0
+skin_color = Color(0.83922, 0.63137, 0.51765, 1)
+hair_color = Color(0.29020, 0.19608, 0.12549, 1)
+top_color = Color(0.61176, 0.29020, 0.17255, 1)
+bottom_color = Color(0.42353, 0.43922, 0.45882, 1)
+accent_color = Color(0.47843, 0.22745, 0.13333, 1)
+shoe_color = Color(0.14118, 0.14510, 0.16471, 1)
+hair_style = "short_fringe"
+outfit_style = "longsleeve"
+accessories = PackedStringArray("camo")
+is_hero = true
+emote_names = PackedStringArray("joy", "sad", "angry", "surprise", "laugh", "greet", "dance", "bow")

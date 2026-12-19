@@ -1,0 +1,6 @@
+.godot/
+.env
+*.tmp
+*.log
+docs/screenshots/_*.png
+*.transcript.txt

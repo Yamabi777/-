@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/character_data.gd" id="1_char"]
+
+[resource]
+script = ExtResource("1_char")
+character_id = "npc_schooler"
+display_name = "Школьник"
+subtitle = "Ученик из центра"
+model_scene = null
+model_note = "male_base_mesh.glb (56 костей Rigify) + vertex-color внешность (CharacterMeshBuilder)"
+height_scale = 0.84
+shoulder_scale = 0.92
+skin_color = Color(0.85882, 0.66275, 0.54118, 1)
+hair_color = Color(0.30588, 0.21176, 0.13333, 1)
+top_color = Color(0.20784, 0.37647, 0.54118, 1)
+bottom_color = Color(0.17255, 0.20000, 0.25098, 1)
+accent_color = Color(0.89020, 0.64706, 0.22745, 1)
+shoe_color = Color(0.84706, 0.83137, 0.79608, 1)
+hair_style = "shag"
+outfit_style = "hoodie"
+accessories = PackedStringArray("backpack", "hood_pull")
+is_hero = false
+emote_names = PackedStringArray("joy", "sad", "angry", "surprise", "laugh", "greet", "dance", "bow")

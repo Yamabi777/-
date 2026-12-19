@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/character_data.gd" id="1_char"]
+
+[resource]
+script = ExtResource("1_char")
+character_id = "pgf"
+display_name = "ПГФ"
+subtitle = "Тёмно-синее зип-худи с белым принтом · бежевая футболка · чёлка на глаза"
+model_scene = null
+model_note = "male_base_mesh.glb (56 костей Rigify) + vertex-color внешность (CharacterMeshBuilder)"
+height_scale = 0.93
+shoulder_scale = 1.0
+skin_color = Color(0.83922, 0.64314, 0.52549, 1)
+hair_color = Color(0.36863, 0.27451, 0.18824, 1)
+top_color = Color(0.13333, 0.21176, 0.36078, 1)
+bottom_color = Color(0.23529, 0.34510, 0.47059, 1)
+accent_color = Color(0.90980, 0.90980, 0.90196, 1)
+shoe_color = Color(0.41961, 0.27059, 0.18824, 1)
+hair_style = "shag_long"
+outfit_style = "zip_hoodie"
+accessories = PackedStringArray("zip", "hoodie_print", "hood_pull", "jeans_wide", "boots", "undershirt")
+is_hero = true
+emote_names = PackedStringArray("joy", "sad", "angry", "surprise", "laugh", "greet", "dance", "bow")

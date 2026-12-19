@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/character_data.gd" id="1_char"]
+
+[resource]
+script = ExtResource("1_char")
+character_id = "npc_cossack"
+display_name = "Казак"
+subtitle = "Потомственный казак"
+model_scene = null
+model_note = "male_base_mesh.glb (56 костей Rigify) + vertex-color внешность (CharacterMeshBuilder)"
+height_scale = 0.98
+shoulder_scale = 1.03
+skin_color = Color(0.75294, 0.54118, 0.39608, 1)
+hair_color = Color(0.16471, 0.13333, 0.11373, 1)
+top_color = Color(0.18431, 0.27451, 0.37647, 1)
+bottom_color = Color(0.14510, 0.16078, 0.18824, 1)
+accent_color = Color(0.54510, 0.12157, 0.16863, 1)
+shoe_color = Color(0.11765, 0.10196, 0.09412, 1)
+hair_style = "kubanka"
+outfit_style = "longsleeve"
+accessories = PackedStringArray("kubanka", "mustache")
+is_hero = false
+emote_names = PackedStringArray("joy", "sad", "angry", "surprise", "laugh", "greet", "dance", "bow")

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/character_data.gd" id="1_char"]
+
+[resource]
+script = ExtResource("1_char")
+character_id = "npc_pass1"
+display_name = "Прохожий"
+subtitle = "Житель станицы"
+model_scene = null
+model_note = "male_base_mesh.glb (56 костей Rigify) + vertex-color внешность (CharacterMeshBuilder)"
+height_scale = 0.95
+shoulder_scale = 1.0
+skin_color = Color(0.82353, 0.60784, 0.48627, 1)
+hair_color = Color(0.23137, 0.17255, 0.13333, 1)
+top_color = Color(0.23922, 0.33725, 0.41961, 1)
+bottom_color = Color(0.20784, 0.24706, 0.30196, 1)
+accent_color = Color(0.17255, 0.22745, 0.28235, 1)
+shoe_color = Color(0.16863, 0.14902, 0.13333, 1)
+hair_style = "short_fringe"
+outfit_style = "longsleeve"
+accessories = PackedStringArray("crossbag")
+is_hero = false
+emote_names = PackedStringArray("joy", "sad", "angry", "surprise", "laugh", "greet", "dance", "bow")

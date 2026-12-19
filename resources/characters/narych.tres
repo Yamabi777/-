@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/character_data.gd" id="1_char"]
+
+[resource]
+script = ExtResource("1_char")
+character_id = "narych"
+display_name = "Нарыч"
+subtitle = "Чёрная зип-толстовка с капюшоном · лицо в тени · чёрные джинсы"
+model_scene = null
+model_note = "male_base_mesh.glb (56 костей Rigify) + vertex-color внешность (CharacterMeshBuilder)"
+height_scale = 0.93
+shoulder_scale = 0.94
+skin_color = Color(0.83137, 0.63529, 0.50980, 1)
+hair_color = Color(0.16471, 0.12941, 0.09804, 1)
+top_color = Color(0.09020, 0.09412, 0.11373, 1)
+bottom_color = Color(0.09804, 0.10588, 0.12549, 1)
+accent_color = Color(0.17255, 0.18431, 0.21176, 1)
+shoe_color = Color(0.08235, 0.08627, 0.10196, 1)
+hair_style = "hood_up"
+outfit_style = "hoodie"
+accessories = PackedStringArray("hood_up", "hood_pull", "hoodie_pocket")
+is_hero = true
+emote_names = PackedStringArray("joy", "sad", "angry", "surprise", "laugh", "greet", "dance", "bow")

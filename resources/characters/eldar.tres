@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/character_data.gd" id="1_char"]
+
+[resource]
+script = ExtResource("1_char")
+character_id = "eldar"
+display_name = "Эльдар"
+subtitle = "Чёрный бомбер с нашивками · картонная коробка в руке"
+model_scene = null
+model_note = "male_base_mesh.glb (56 костей Rigify) + vertex-color внешность (CharacterMeshBuilder)"
+height_scale = 0.92
+shoulder_scale = 1.02
+skin_color = Color(0.82353, 0.63529, 0.50196, 1)
+hair_color = Color(0.13333, 0.10196, 0.08235, 1)
+top_color = Color(0.09020, 0.09412, 0.10980, 1)
+bottom_color = Color(0.08235, 0.08627, 0.10196, 1)
+accent_color = Color(0.18039, 0.18824, 0.21569, 1)
+shoe_color = Color(0.07843, 0.08235, 0.09412, 1)
+hair_style = "curly"
+outfit_style = "bomber"
+accessories = PackedStringArray("patches", "tee_logo", "box")
+is_hero = true
+emote_names = PackedStringArray("joy", "sad", "angry", "surprise", "laugh", "greet", "dance", "bow")
