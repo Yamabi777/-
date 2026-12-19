@@ -21,6 +21,7 @@ var _day: float = 1.0
 var _night: float = 0.0
 var _lamp_factor: float = 0.0
 var _last_lamp_f: float = -1.0
+var _last_shadow_size: int = 2048
 var _env_update_acc: float = 0.0
 var _elev: float = 0.5
 
@@ -160,7 +161,8 @@ func apply_graphics_settings() -> void:
 	var shadow_dist := float(GameSettings.get_val("shadow_dist"))
 	sun.shadow_enabled = shadow_sz > 0
 	sun.directional_shadow_max_distance = clampf(shadow_dist, 60.0, 400.0)
-	if shadow_sz > 0:
+	if shadow_sz > 0 and shadow_sz != _last_shadow_size:
+		_last_shadow_size = shadow_sz
 		RenderingServer.directional_shadow_atlas_set_size(shadow_sz, true)
 
 

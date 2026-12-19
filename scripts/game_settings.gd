@@ -36,6 +36,10 @@ const DEFAULTS := {
 static var _data: Dictionary = {}
 static var _loaded: bool = false
 static var _buses_ready: bool = false
+static var _last_window_mode: int = -1
+static var _last_vsync: int = -1
+static var _last_scale: float = -1.0
+static var _last_msaa: int = -1
 
 
 static func ensure_loaded() -> void:
@@ -155,24 +159,32 @@ static func apply_display(tree: SceneTree) -> void:
 	if tree == null or tree.root == null:
 		return
 	var wm := int(_data.get("window_mode", 0))
-	match wm:
-		1:
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
-		2:
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-		_:
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-	var vsync := bool(_data.get("vsync", true))
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
+	if wm != _last_window_mode:
+		_last_window_mode = wm
+		match wm:
+			1:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+			2:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+			_:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	var vsync := 1 if bool(_data.get("vsync", true)) else 0
+	if vsync != _last_vsync:
+		_last_vsync = vsync
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync == 1 else DisplayServer.VSYNC_DISABLED)
 	var vp := tree.root
 	var scale := clampf(float(_data.get("render_scale", 1.0)), 0.5, 1.0)
-	vp.scaling_3d_scale = scale
-	if scale < 0.99:
-		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
-	else:
-		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	if absf(scale - _last_scale) > 0.005:
+		_last_scale = scale
+		vp.scaling_3d_scale = scale
+		if scale < 0.99:
+			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
+		else:
+			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	var msaa_idx := clampi(int(_data.get("msaa", 1)), 0, 3)
-	vp.msaa_3d = msaa_idx as Viewport.MSAA
+	if msaa_idx != _last_msaa:
+		_last_msaa = msaa_idx
+		vp.msaa_3d = msaa_idx as Viewport.MSAA
 
 
 static func apply_all(tree: SceneTree, env_ctrl: Node = null, world: Node = null, player: Node = null) -> void:

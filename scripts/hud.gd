@@ -110,7 +110,7 @@ func setup(bounds: Dictionary, markers: Array, capture_mouse_cb: Callable = Call
 	emote_panel = _panel(Color(0.06, 0.08, 0.09, 0.72))
 	root.add_child(emote_panel)
 	emote_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	emote_panel.offset_left = -16.0 - 332.0
+	emote_panel.offset_left = -16.0 - 408.0
 	emote_panel.offset_right = -16.0
 	emote_panel.offset_top = -44.0 - 88.0
 	emote_panel.offset_bottom = -44.0
@@ -120,7 +120,7 @@ func setup(bounds: Dictionary, markers: Array, capture_mouse_cb: Callable = Call
 	ev.add_child(_label("ЭМОЦИИ · Q — меню · B — танцы · 1–9", 11, Color(0.86, 0.80, 0.62)))
 	var grid := GridContainer.new()
 	grid.columns = 5
-	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 2)
 	ev.add_child(grid)
 	for i in EMOTE_NAMES.size():
