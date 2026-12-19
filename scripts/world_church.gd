@@ -42,37 +42,68 @@ static func build(world: WorldBuilder) -> void:
 	var chunk := world.get_chunk_at(ox, oz)
 	chunk.add_child(root)
 	var mb := MeshBatch.new()
-	var brick: Material = world.facade_mats["brick_red"]
-	var brick_dark: Material = world.facade_mats["brick_light"]
+	var brick: Material = world.facade_mats["brick_light"]  # реальный светлый силикатный кирпич (Street View)
+	var brick_dark: Material = world.facade_mats["brick_red"]  # красные кирпичные пилястры и пояса
 	var trim: Material = world.trim_mats["white"]
-	var roof_mat: Material = MatLib.world_material("corrugated", Color(0.26, 0.50, 0.44), 0.55, 0.85, 0.3)
-	var gold: Material = MatLib.flat_material(Color(0.86, 0.64, 0.18), 0.24, 0.86)
+	var roof_mat: Material = MatLib.world_material("corrugated", Color(0.28, 0.34, 0.38), 0.55, 0.82, 0.35)
+	var silver_dome: Material = MatLib.flat_material(Color(0.76, 0.78, 0.81), 0.24, 0.86)
+	var gold: Material = MatLib.flat_material(Color(0.88, 0.66, 0.20), 0.22, 0.88)
 	var gold_dark: Material = MatLib.flat_material(Color(0.50, 0.36, 0.10), 0.36, 0.8)
+	var blue_orb: Material = MatLib.flat_material(Color(0.14, 0.38, 0.76), 0.28, 0.4)
 	var glass: Material = MatLib.glass_material()
 	var wood: Material = world.trim_mats["brown"]
 	var stone: Material = world.extra_mats["concrete"]
 	var stone_dark: Material = world.extra_mats["concrete_dark"]
+	var iron_black: Material = world.extra_mats["metal_dark"]
 	# ---------------- Церковный двор ----------------
 	WorldGround.add_polygon_flat(mb, [[-32.0, 940.0], [37.0, 940.0], [37.0, 1024.0], [-32.0, 1024.0]], 0.046, world.extra_mats["paving"])
 	WorldGround.add_polygon_flat(mb, [[ox - 3.8, 933.0], [ox + 3.8, 933.0], [ox + 3.8, 968.0], [ox - 3.8, 968.0]], 0.052, world.extra_mats["paving_red"])
 	WorldGround.add_polygon_flat(mb, _circle_pts(ox, oz - 16.5, 8.0, 28), 0.055, world.extra_mats["paving"])
-	# ограда: кирпичные столбы + прясла
-	_stone_fence(world, mb, Vector2(-32.0, 1024.0), Vector2(37.0, 1024.0), brick, stone, trim)
-	_stone_fence(world, mb, Vector2(-32.0, 940.0), Vector2(ox - 4.6, 940.0), brick, stone, trim)
-	_stone_fence(world, mb, Vector2(ox + 4.6, 940.0), Vector2(37.0, 940.0), brick, stone, trim)
-	_stone_fence(world, mb, Vector2(-32.0, 940.0), Vector2(-32.0, 1024.0), brick, stone, trim)
-	_stone_fence(world, mb, Vector2(37.0, 940.0), Vector2(37.0, 1024.0), brick, stone, trim)
-	# Святые ворота (север)
+	# ограда: краснокирпичные столбы с тёмно-серыми крышками и чёрные кованые решётки (по Google Street View)
+	_stone_fence(world, mb, Vector2(-32.0, 1024.0), Vector2(37.0, 1024.0), brick_dark, stone_dark, iron_black)
+	_stone_fence(world, mb, Vector2(-32.0, 940.0), Vector2(ox - 4.6, 940.0), brick_dark, stone_dark, iron_black)
+	_stone_fence(world, mb, Vector2(ox + 4.6, 940.0), Vector2(37.0, 940.0), brick_dark, stone_dark, iron_black)
+	_stone_fence(world, mb, Vector2(-32.0, 940.0), Vector2(-32.0, 1024.0), brick_dark, stone_dark, iron_black)
+	_stone_fence(world, mb, Vector2(37.0, 940.0), Vector2(37.0, 1024.0), brick_dark, stone_dark, iron_black)
+	# яркие клумбы перед оградой (бархатцы, астры — как на фото с ул. Красной)
+	var flower_orange: Material = MatLib.flat_material(Color(0.92, 0.46, 0.14), 0.9)
+	var flower_gold: Material = MatLib.flat_material(Color(0.96, 0.78, 0.18), 0.9)
+	var flower_purple: Material = MatLib.flat_material(Color(0.62, 0.30, 0.72), 0.9)
+	var bush_mat: Material = MatLib.flat_material(Color(0.20, 0.44, 0.18), 0.95)
+	for side_x in [-1.0, 1.0]:
+		for i in 5:
+			var fx := ox + float(side_x) * (7.0 + float(i) * 4.4)
+			var fz := 938.7
+			mb.add_box(Vector3(fx, 0.22, fz), Vector3(3.2, 0.44, 1.1), bush_mat)
+			mb.add_box(Vector3(fx - 0.85, 0.48, fz), Vector3(0.75, 0.24, 0.65), flower_orange)
+			mb.add_box(Vector3(fx, 0.50, fz), Vector3(0.78, 0.26, 0.65), flower_gold)
+			mb.add_box(Vector3(fx + 0.85, 0.48, fz), Vector3(0.72, 0.24, 0.65), flower_purple)
+	# Святые ворота (север): краснокирпичная арка с синей сферой и золотым крестом
 	for sx in [-1.0, 1.0]:
-		mb.add_box(Vector3(ox + sx * 4.7, 1.55, 940.0), Vector3(0.85, 3.1, 0.85), brick)
-		mb.add_box(Vector3(ox + sx * 4.7, 3.18, 940.0), Vector3(1.08, 0.18, 1.08), trim)
+		mb.add_box(Vector3(ox + sx * 4.7, 1.55, 940.0), Vector3(0.90, 3.1, 0.90), brick_dark)
+		mb.add_box(Vector3(ox + sx * 4.7, 3.18, 940.0), Vector3(1.12, 0.18, 1.12), stone_dark)
 		mb.add_box(Vector3(ox + sx * 4.7, 3.42, 940.0), Vector3(0.56, 0.34, 0.56), gold)
-	mb.add_box(Vector3(ox, 3.05, 940.0), Vector3(11.0, 0.42, 0.62), trim)
-	mb.add_box(Vector3(ox, 3.42, 940.0), Vector3(11.6, 0.26, 1.10), roof_mat)
+	mb.add_box(Vector3(ox, 3.05, 940.0), Vector3(11.0, 0.44, 0.66), brick_dark)
+	mb.add_box(Vector3(ox, 3.42, 940.0), Vector3(11.6, 0.26, 1.12), roof_mat)
+	# синяя сфера под крестом на воротах (над вывеской — как на Street View)
+	mb.add_sphere_low(Vector3(ox, 4.95, 940.0), Vector3(0.56, 0.56, 0.56), 8, 12, blue_orb)
 	# крест на воротах
-	mb.add_beam(Vector3(ox, 3.55, 940.0), Vector3(ox, 4.9, 940.0), 0.10, 0.10, gold)
-	mb.add_beam(Vector3(ox - 0.34, 4.48, 940.0), Vector3(ox + 0.34, 4.48, 940.0), 0.085, 0.085, gold)
-	mb.add_beam(Vector3(ox - 0.24, 4.10, 940.0), Vector3(ox + 0.22, 4.02, 940.0), 0.075, 0.075, gold)
+	mb.add_beam(Vector3(ox, 5.20, 940.0), Vector3(ox, 6.55, 940.0), 0.095, 0.095, gold)
+	mb.add_beam(Vector3(ox - 0.34, 6.12, 940.0), Vector3(ox + 0.34, 6.12, 940.0), 0.08, 0.08, gold)
+	mb.add_beam(Vector3(ox - 0.24, 5.72, 940.0), Vector3(ox + 0.22, 5.64, 940.0), 0.07, 0.07, gold)
+	# одноэтажный приходской домик (оранжевые стены, ярко-синяя крыша — видно на Street View)
+	var parish_wall: Material = MatLib.world_material("plaster", Color(0.88, 0.48, 0.24), 0.25, 0.92)
+	var parish_roof: Material = MatLib.world_material("corrugated", Color(0.16, 0.44, 0.80), 0.45, 0.82, 0.28)
+	var px_h := ox - 18.5
+	var pz_h := 964.0
+	mb.add_box(Vector3(px_h, 1.75, pz_h), Vector3(9.2, 3.5, 6.6), parish_wall)
+	mb.add_box(Vector3(px_h, 0.25, pz_h), Vector3(9.4, 0.5, 6.8), stone_dark)
+	WorldBuildings._add_roof_quad(mb, Vector3(px_h - 4.9, 3.5, pz_h - 3.6), Vector3(px_h - 4.9, 3.5, pz_h + 3.6), Vector3(px_h, 5.2, pz_h + 2.4), Vector3(px_h, 5.2, pz_h - 2.4), parish_roof)
+	WorldBuildings._add_roof_quad(mb, Vector3(px_h + 4.9, 3.5, pz_h - 3.6), Vector3(px_h, 5.2, pz_h - 2.4), Vector3(px_h, 5.2, pz_h + 2.4), Vector3(px_h + 4.9, 3.5, pz_h + 3.6), parish_roof)
+	WorldBuildings._add_roof_tri(mb, Vector3(px_h - 4.9, 3.5, pz_h - 3.6), Vector3(px_h, 5.2, pz_h - 2.4), Vector3(px_h + 4.9, 3.5, pz_h - 3.6), parish_roof)
+	WorldBuildings._add_roof_tri(mb, Vector3(px_h - 4.9, 3.5, pz_h + 3.6), Vector3(px_h + 4.9, 3.5, pz_h + 3.6), Vector3(px_h, 5.2, pz_h + 2.4), parish_roof)
+	_window_static(mb, Vector3(px_h + 4.62, 1.9, pz_h - 1.5), Vector3(1, 0, 0), 1.1, 1.35, trim, glass, false, true)
+	_window_static(mb, Vector3(px_h + 4.62, 1.9, pz_h + 1.5), Vector3(1, 0, 0), 1.1, 1.35, trim, glass, false, true)
 	# вывеска над воротами
 	mb.add_box(Vector3(ox, 4.15, 940.0), Vector3(7.6, 0.95, 0.16), MatLib.flat_material(Color(0.10, 0.16, 0.24), 0.55))
 	# ---------------- Основной объём храма ----------------
@@ -145,9 +176,9 @@ static func build(world: WorldBuilder) -> void:
 		[4.65, 2.65, 2.65], [5.75, 1.10, 1.10], [6.35, 0.22, 0.22], [6.65, 0.035, 0.035],
 	], 16, null, 1.0, true, true)
 	var onion_node := MeshInstance3D.new()
-	onion_node.name = "GoldenOnionDome"
+	onion_node.name = "SilverOnionDome"
 	onion_node.mesh = onion
-	onion_node.material_override = gold
+	onion_node.material_override = silver_dome
 	onion_node.position = Vector3(ox, 17.62, nave_z)
 	root.add_child(onion_node)
 	_cross(mb, Vector3(ox, 17.62 + 6.6, nave_z), 4.3, 0.17, 1.7, 0.95, gold)
@@ -184,7 +215,7 @@ static func build(world: WorldBuilder) -> void:
 	var small_node := MeshInstance3D.new()
 	small_node.name = "BellTowerDome"
 	small_node.mesh = small_onion
-	small_node.material_override = gold
+	small_node.material_override = silver_dome
 	small_node.position = Vector3(ox, 22.72, tower_z)
 	root.add_child(small_node)
 	_cross(mb, Vector3(ox, 22.72 + 2.85, tower_z), 2.75, 0.13, 1.20, 0.70, gold)
@@ -230,25 +261,28 @@ static func build(world: WorldBuilder) -> void:
 	world.landmarks["church"] = {"x": ox, "z": nave_z, "tower_x": ox, "tower_z": tower_z}
 
 
-static func _stone_fence(world: WorldBuilder, mb: MeshBatch, a: Vector2, b: Vector2, brick: Material, stone: Material, trim: Material) -> void:
+static func _stone_fence(world: WorldBuilder, mb: MeshBatch, a: Vector2, b: Vector2, brick: Material, stone: Material, iron: Material) -> void:
 	var L := a.distance_to(b)
 	if L < 1.0:
 		return
 	var dir := (b - a) / L
 	var posts := maxi(2, int(ceil(L / 4.2)) + 1)
-	var yaw := atan2(-dir.y, dir.x) + PI * 0.5
 	for i in posts:
 		var t := float(i) / float(posts - 1)
 		var p := a.lerp(b, t)
-		mb.add_box(Vector3(p.x, 0.95, p.y), Vector3(0.58, 1.9, 0.58), brick)
-		mb.add_box(Vector3(p.x, 1.95, p.y), Vector3(0.76, 0.14, 0.76), stone)
-		mb.add_box(Vector3(p.x, 2.08, p.y), Vector3(0.44, 0.14, 0.44), trim)
+		mb.add_box(Vector3(p.x, 0.98, p.y), Vector3(0.56, 1.96, 0.56), brick)
+		mb.add_box(Vector3(p.x, 2.02, p.y), Vector3(0.74, 0.14, 0.74), stone)
 	for i in posts - 1:
 		var p0 := a.lerp(b, float(i) / float(posts - 1))
 		var p1 := a.lerp(b, float(i + 1) / float(posts - 1))
-		var mid := (p0 + p1) * 0.5
-		mb.add_beam(Vector3(p0.x, 0.88, p0.y), Vector3(p1.x, 0.88, p1.y), 0.36, 1.35, brick)
-		mb.add_beam(Vector3(p0.x, 1.62, p0.y), Vector3(p1.x, 1.62, p1.y), 0.50, 0.14, stone)
+		# невысокий цоколь + верхняя и нижняя перекладины чёрной решётки
+		mb.add_beam(Vector3(p0.x, 0.30, p0.y), Vector3(p1.x, 0.30, p1.y), 0.34, 0.60, brick)
+		mb.add_beam(Vector3(p0.x, 0.64, p0.y), Vector3(p1.x, 0.64, p1.y), 0.42, 0.08, stone)
+		mb.add_beam(Vector3(p0.x, 1.72, p0.y), Vector3(p1.x, 1.72, p1.y), 0.06, 0.06, iron)
+		mb.add_beam(Vector3(p0.x, 0.88, p0.y), Vector3(p1.x, 0.88, p1.y), 0.06, 0.06, iron)
+		for k in range(1, 5):
+			var bar := p0.lerp(p1, float(k) / 5.0)
+			mb.add_box(Vector3(bar.x, 1.28, bar.y), Vector3(0.05, 1.22, 0.05), iron)
 
 
 static func _cross(mb: MeshBatch, base: Vector3, height: float, thick: float, main_w: float, small_w: float, mat: Material) -> void:

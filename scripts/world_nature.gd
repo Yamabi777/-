@@ -188,7 +188,7 @@ static func _make_card_surface(mesh: ArrayMesh, cards: Array, mat: Material) -> 
 
 
 static func _append_trunk(mesh: ArrayMesh, rings: Array, sides: int, mat: Material) -> void:
-	var trunk := ProcMesh.loft(rings, sides, null, 1.0, false, true)
+	var trunk := ProcMesh.loft(rings, sides, null, 1.0, false, false)
 	if trunk.get_surface_count() == 0:
 		return
 	var arr := trunk.surface_get_arrays(0)
@@ -199,12 +199,15 @@ static func _append_trunk(mesh: ArrayMesh, rings: Array, sides: int, mat: Materi
 static func _make_tree_meshes() -> Dictionary:
 	var bark: Material = MatLib.local_material("bark", Color(0.80, 0.72, 0.62), 1.4, 0.98)
 	var bark_dark: Material = MatLib.local_material("bark", Color(0.56, 0.50, 0.44), 1.4, 0.98)
+	# Побелка нижних стволов — фирменная деталь улиц станицы Отрадной (по Google Street View)
+	var whitewash: Material = MatLib.local_material("plaster", Color(0.92, 0.91, 0.87), 1.2, 0.96)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5150
 	var out: Dictionary = {}
 	# --- Тополь пирамидальный ---
 	var m := ArrayMesh.new()
-	_append_trunk(m, [[0.0, 0.24, 0.24], [2.2, 0.20, 0.20], [5.8, 0.13, 0.13], [9.0, 0.04, 0.04]], 6, bark)
+	_append_trunk(m, [[0.0, 0.242, 0.242], [1.15, 0.222, 0.222]], 6, whitewash)
+	_append_trunk(m, [[1.15, 0.22, 0.22], [2.2, 0.20, 0.20], [5.8, 0.13, 0.13], [9.0, 0.04, 0.04]], 6, bark)
 	var cards: Array = []
 	for i in 11:
 		var t := float(i) / 10.0
@@ -216,7 +219,8 @@ static func _make_tree_meshes() -> Dictionary:
 	out["poplar"] = {"mesh": m, "height": 10.6}
 	# --- Акация / софора ---
 	m = ArrayMesh.new()
-	_append_trunk(m, [[0.0, 0.28, 0.28], [1.8, 0.22, 0.22], [4.2, 0.16, 0.16], [5.6, 0.07, 0.07]], 6, bark_dark)
+	_append_trunk(m, [[0.0, 0.282, 0.282], [1.15, 0.242, 0.242]], 6, whitewash)
+	_append_trunk(m, [[1.15, 0.24, 0.24], [1.8, 0.22, 0.22], [4.2, 0.16, 0.16], [5.6, 0.07, 0.07]], 6, bark_dark)
 	cards = []
 	for i in 11:
 		var a := float(i) * 2.39996 + 0.3
@@ -227,7 +231,8 @@ static func _make_tree_meshes() -> Dictionary:
 	out["acacia"] = {"mesh": m, "height": 7.4}
 	# --- Орех ---
 	m = ArrayMesh.new()
-	_append_trunk(m, [[0.0, 0.32, 0.32], [1.6, 0.26, 0.26], [3.6, 0.20, 0.20], [5.2, 0.09, 0.09]], 7, bark)
+	_append_trunk(m, [[0.0, 0.322, 0.322], [1.15, 0.282, 0.282]], 7, whitewash)
+	_append_trunk(m, [[1.15, 0.28, 0.28], [1.6, 0.26, 0.26], [3.6, 0.20, 0.20], [5.2, 0.09, 0.09]], 7, bark)
 	cards = []
 	for i in 12:
 		var a := float(i) * 2.39996 + 1.1
@@ -476,11 +481,12 @@ const PARK_CLEAR_RECTS := [
 	[-28.0, 291.0, -13.5, 298.5],
 	[101.0, 286.0, 144.0, 314.0],
 	[8.0, 220.0, 30.0, 242.0],
+	[-82.0, 335.0, -62.0, 349.0],
 ]
 
 
 static func _in_park_clearing(x: float, z: float) -> bool:
-	# поляна ёлки, площадки, памятники и аллеи парка Японской софоры: деревья и кусты здесь не ставятся
+	# поляна ёлки, площадки, памятники, арка «ПОЛЕ ЧУДЕС» и аллеи парка Японской софоры
 	for r in PARK_CLEAR_RECTS:
 		if x > float(r[0]) and x < float(r[2]) and z > float(r[1]) and z < float(r[3]):
 			return true

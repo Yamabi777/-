@@ -120,6 +120,7 @@ static func build(world: WorldBuilder) -> void:
 	sbody.collision_mask = 0
 	sq_root.add_child(sbody)
 	_build_pavilion(world, smk, sbody, m)
+	_build_park_entrance_arch(sq_root, smk, sbody)
 	smk.commit(sq_root, "ParkZoneSquareGeometry", true)
 
 	world.landmarks["park_zone"] = {
@@ -284,6 +285,51 @@ static func _build_green_yard(world: WorldBuilder, mb: MeshBatch, body: StaticBo
 	_add_bin(mb, m, Vector3(cx + 0.6, 0.0, cz + GREEN_D * 0.5 + 1.15))
 
 # ==================== ЁЛКА НА ПЛОЩАДИ (фото 7) ====================
+
+static func _build_park_entrance_arch(root: Node3D, mb: MeshBatch, body: StaticBody3D) -> void:
+	# Арка входа в Парк Японской софоры «ПОЛЕ ЧУДЕС» (ул. Первомайская, 14 — по Google Street View)
+	var ax := -72.0
+	var az := 341.0
+	var white_mat: Material = MatLib.world_material("plaster", Color(0.93, 0.92, 0.88), 0.35, 0.92)
+	var accent_mat: Material = MatLib.flat_material(Color(0.20, 0.44, 0.30), 0.75)
+	var cap_mat: Material = MatLib.flat_material(Color(0.32, 0.34, 0.36), 0.72)
+	var span_half := 3.6
+	for sx in [-1.0, 1.0]:
+		var px := ax + float(sx) * span_half
+		mb.add_box(Vector3(px, 2.0, az), Vector3(0.85, 4.0, 0.85), white_mat)
+		mb.add_box(Vector3(px, 2.0, az + 0.44), Vector3(0.55, 2.4, 0.06), accent_mat)
+		mb.add_box(Vector3(px, 2.0, az - 0.44), Vector3(0.55, 2.4, 0.06), accent_mat)
+		mb.add_box(Vector3(px, 4.08, az), Vector3(1.04, 0.18, 1.04), cap_mat)
+		# невысокая белёная парапетная стенка по бокам входа
+		mb.add_box(Vector3(px + float(sx) * 3.2, 0.55, az), Vector3(5.6, 1.1, 0.42), white_mat)
+		mb.add_box(Vector3(px + float(sx) * 3.2, 1.14, az), Vector3(5.7, 0.10, 0.54), cap_mat)
+		_col_box(body, Vector3(px, 2.0, az), Vector3(0.92, 4.0, 0.92))
+		_col_box(body, Vector3(px + float(sx) * 3.2, 0.6, az), Vector3(5.6, 1.2, 0.48))
+	# криволинейная белая арка
+	var segs := 10
+	for i in segs:
+		var t0 := float(i) / float(segs)
+		var t1 := float(i + 1) / float(segs)
+		var a0 := lerpf(-1.0, 1.0, t0)
+		var a1 := lerpf(-1.0, 1.0, t1)
+		var p0 := Vector3(ax + a0 * span_half, 4.0 + (1.0 - a0 * a0) * 1.45, az)
+		var p1 := Vector3(ax + a1 * span_half, 4.0 + (1.0 - a1 * a1) * 1.45, az)
+		mb.add_beam(p0, p1, 0.46, 0.58, white_mat)
+	# вывеска «ПОЛЕ ЧУДЕС» с обеих сторон
+	for side_z in [-1.0, 1.0]:
+		var lbl := Label3D.new()
+		lbl.text = "ПОЛЕ ЧУДЕС"
+		lbl.font_size = 56
+		lbl.pixel_size = 0.0056
+		lbl.modulate = Color(0.14, 0.36, 0.24)
+		lbl.outline_size = 12
+		lbl.outline_modulate = Color(0.96, 0.95, 0.90, 0.98)
+		lbl.shaded = false
+		lbl.position = Vector3(ax, 5.72, az + float(side_z) * 0.42)
+		if side_z < 0.0:
+			lbl.rotation.y = PI
+		root.add_child(lbl)
+
 
 static func _build_new_year_tree(world: WorldBuilder, root: Node3D, mb: MeshBatch, body: StaticBody3D, m: Dictionary) -> void:
 	var cx := TREE_C.x
