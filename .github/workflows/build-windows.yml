@@ -1,0 +1,86 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: 4.8-stable
+  GODOT_TEMPLATE_DIR: 4.8.stable
+
+jobs:
+  build-windows:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Godot 4.8 & Export Templates
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot
+            ~/.local/share/godot/export_templates
+          key: godot-4.8-stable-win-export
+
+      - name: Download Godot 4.8 & Export Templates
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          mkdir -p /tmp/godot ~/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}
+          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          EDITOR_ZIP="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          TEMPLATES_TPZ="Godot_v${GODOT_VERSION}_export_templates.tpz"
+          echo "Downloading ${EDITOR_ZIP}..."
+          curl -fL "${BASE}/${EDITOR_ZIP}" -o "/tmp/${EDITOR_ZIP}"
+          unzip -q "/tmp/${EDITOR_ZIP}" -d /tmp/godot
+          mv /tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64 /tmp/godot/godot
+          chmod +x /tmp/godot/godot
+          echo "Downloading ${TEMPLATES_TPZ}..."
+          curl -fL "${BASE}/${TEMPLATES_TPZ}" -o "/tmp/${TEMPLATES_TPZ}"
+          unzip -q "/tmp/${TEMPLATES_TPZ}" -d /tmp/tpl
+          mv /tmp/tpl/templates/* ~/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/
+          rm -rf /tmp/${EDITOR_ZIP} /tmp/${TEMPLATES_TPZ} /tmp/tpl
+
+      - name: Import project resources
+        run: |
+          mkdir -p build
+          /tmp/godot/godot --headless --path . --import
+
+      - name: Export Windows Desktop EXE
+        run: |
+          /tmp/godot/godot --headless --path . --export-release "Windows Desktop" build/Otradnaya.exe
+          ls -lh build/
+
+      - name: Package ZIP
+        run: |
+          cd build
+          zip -9 -r ../Otradnaya-Windows.zip Otradnaya.exe
+          ls -lh ../Otradnaya-Windows.zip
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Otradnaya-Windows
+          path: Otradnaya-Windows.zip
+
+      - name: Publish GitHub Release (latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "Отрадная — Центр (Windows .exe)"
+          body: |
+            Готовая сборка **«Отрадная — Центр»** для Windows (x64) — **Godot не нужен!**
+
+            ### Как играть
+            1. Скачайте `Otradnaya-Windows.zip` ниже.
+            2. Распакуйте архив и запустите **`Otradnaya.exe`**.
+            3. Управление: `WASD` — идти, `Shift` — бег, `B` — меню танцев, `Q` — эмоции, `F` — авто, `E` — двери, `M` — карта.
+            4. По сети с другом: установите Radmin VPN, хост жмёт **«Создать игру» → «Копировать IP»**, друг вставляет IP и жмёт **«Подключиться»**.
+          files: Otradnaya-Windows.zip
+          make_latest: "true"

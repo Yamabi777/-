@@ -1,4 +1,6 @@
 .godot/
+build/
+*.zip
 .env
 *.tmp
 *.log
