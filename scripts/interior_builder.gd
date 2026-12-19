@@ -82,8 +82,16 @@ func setup(b_world: WorldBuilder, b_cfg: Dictionary, b_bd: Dictionary) -> void:
 	wallpaper_b = MatLib.world_material("wallpaper_b", wp_tint.darkened(0.08), 0.9, 0.95)
 	_furniture_materials()
 	sign_text = String(cfg.get("sign", ""))
+	if cfg.has("door_color"):
+		door_color = cfg["door_color"]
 	if cfg.has("sign_color"):
 		sign_color = cfg["sign_color"]
+	if cfg.has("sign_width"):
+		sign_width = float(cfg["sign_width"])
+	if cfg.has("sign_y"):
+		sign_y = float(cfg["sign_y"])
+	if cfg.has("sign_font"):
+		sign_font = int(cfg["sign_font"])
 	# узел здания в мире
 	root = Node3D.new()
 	root.name = "Enterable_%s_%d" % [cfg.get("role", "house"), int(bd["id"])]
@@ -317,11 +325,29 @@ func _build_windows() -> void:
 			win_y = 1.42 if is_front else 1.72
 			spacing = 3.5 if is_front else 3.2
 			margin = 1.2
-		elif cfg.get("role", "house") in ["pharmacy", "admin"]:
+		elif cfg.get("role", "house") in ["pharmacy", "admin", "post", "bank", "museum"]:
 			win_w = 1.35 if not is_front else 1.25
 			win_h = 1.55
 			win_y = 1.68
-			spacing = 3.1
+			spacing = 3.6 if along_len > 30.0 else 3.1
+			margin = 1.2
+		elif cfg.get("role", "house") == "hospital":
+			win_w = 1.55
+			win_h = 1.62
+			win_y = 1.68
+			spacing = 4.6 if along_len > 60.0 else 3.4
+			margin = 1.5
+		elif cfg.get("role", "house") in ["cinema", "rdk"]:
+			win_w = 1.8 if is_front else 1.4
+			win_h = 2.0
+			win_y = 1.95
+			spacing = 5.4 if not is_front else 4.2
+			margin = 2.0
+		elif cfg.get("role", "house") == "school":
+			win_w = 1.45
+			win_h = 1.55
+			win_y = 1.65
+			spacing = 3.2
 			margin = 1.1
 		elif cfg.get("role", "house") == "cafe":
 			win_w = 1.65 if is_front else 1.2
@@ -440,12 +466,51 @@ func build_exterior_sign() -> void:
 		var side_shift := door_tangent * (door_total * 0.5 + 0.62)
 		center_local += side_shift
 	var border_col := MatLib.flat_material(sign_color.lightened(0.48) if not is_plate else Color(0.82, 0.82, 0.78), 0.55)
-	mb.add_box_basis(center_local - out_l * 0.03, Vector3(bw + 0.16, bh + 0.14, 0.08), b_front, border_col)
-	mb.add_box_basis(center_local, Vector3(bw, bh, 0.11), b_front, MatLib.flat_material(sign_color, 0.55))
-	var lp := center_local + out_l * 0.075
-	labels.append({"text": sign_text, "pos": lp, "rot_y": atan2(out_l.x, out_l.z),
-		"font_size": sign_font, "pixel": clampf(bw / maxf(1.0, float(sign_text.length())) * 0.14, 0.0025, 0.0056) if not is_plate else 0.0024,
-		"color": Color(0.99, 0.95, 0.84) if not is_plate else Color(0.10, 0.12, 0.16), "width": 0.0, "outline": 0 if is_plate else 10})
+	var has_portico: bool = bool(cfg.get("portico", false))
+	if not has_portico:
+		mb.add_box_basis(center_local - out_l * 0.03, Vector3(bw + 0.16, bh + 0.14, 0.08), b_front, border_col)
+		mb.add_box_basis(center_local, Vector3(bw, bh, 0.11), b_front, MatLib.flat_material(sign_color, 0.55))
+		var lp := center_local + out_l * 0.075
+		labels.append({"text": sign_text, "pos": lp, "rot_y": atan2(out_l.x, out_l.z),
+			"font_size": sign_font, "pixel": clampf(bw / maxf(1.0, float(sign_text.length())) * 0.14, 0.0025, 0.0056) if not is_plate else 0.0024,
+			"color": Color(0.99, 0.95, 0.84) if not is_plate else Color(0.10, 0.12, 0.16), "width": 0.0, "outline": 0 if is_plate else 10})
+	# Синий фасадный пояс (как в Street View на Первомайской, 12 и 22)
+	if bool(cfg.get("blue_band", false)):
+		var bb_mat: Material = MatLib.flat_material(Color(0.12, 0.36, 0.72), 0.52)
+		var by := minf(3.35, wall_h * 0.52)
+		mb.add_box(Vector3(0, by, -d * 0.5 - 0.08), Vector3(w + 0.24, 0.34, 0.22), bb_mat)
+		mb.add_box(Vector3(0, by, d * 0.5 + 0.08), Vector3(w + 0.24, 0.34, 0.22), bb_mat)
+		mb.add_box(Vector3(-w * 0.5 - 0.08, by, 0), Vector3(0.22, 0.34, d + 0.24), bb_mat)
+		mb.add_box(Vector3(w * 0.5 + 0.08, by, 0), Vector3(0.22, 0.34, d + 0.24), bb_mat)
+	# Медицинский/аптечный крест на фасаде
+	if cfg.has("cross_color"):
+		var cc: Color = cfg["cross_color"]
+		var cr_mat: Material = MatLib.flat_material(cc, 0.35, 0.0, cc * 0.55, 0.45)
+		var cr_pos := out_l * (wall_dist + 0.22) + door_tangent * (bw * 0.5 + 0.95) + Vector3(0, minf(wall_h - 0.72, sign_y + 0.02), 0)
+		mb.add_box_basis(cr_pos - out_l * 0.05, Vector3(0.92, 0.92, 0.08), b_front, trim_mat)
+		mb.add_box_basis(cr_pos + out_l * 0.02, Vector3(0.24, 0.68, 0.12), b_front, cr_mat)
+		mb.add_box_basis(cr_pos + out_l * 0.02, Vector3(0.68, 0.24, 0.12), b_front, cr_mat)
+	# Колонный портик у входа (РДК, кинотеатр, больница, музей)
+	if has_portico:
+		var port_d := 2.4
+		var port_w := clampf(door_total + 6.4, 7.2, minf(11.2, (w if front in ["nz", "pz"] else d) - 2.0))
+		var port_h := minf(wall_h - 0.35, 4.4)
+		var p_base := out_l * (wall_dist + port_d * 0.5)
+		mb.add_box_basis(p_base + Vector3(0, port_h, 0), Vector3(port_w + 0.6, 0.38, port_d + 0.5), b_front, trim_mat)
+		mb.add_box_basis(p_base + Vector3(0, port_h + 0.26, 0), Vector3(port_w + 0.8, 0.16, port_d + 0.7), b_front, roof_trim_mat)
+		for ci in [-1.0, -0.48, 0.48, 1.0]:
+			var cp := out_l * (wall_dist + port_d - 0.22) + door_tangent * (float(ci) * (port_w * 0.44))
+			mb.add_prism(Vector2(cp.x, cp.z), Vector2(0.22, 0.22), 0.10, port_h - 0.10, 10, trim_mat, 0.92, 0.0, true, false)
+			mb.add_box_basis(cp + Vector3(0, 0.09, 0), Vector3(0.56, 0.18, 0.56), b_front, world.extra_mats["concrete"])
+			mb.add_box_basis(cp + Vector3(0, port_h - 0.12, 0), Vector3(0.56, 0.18, 0.56), b_front, trim_mat)
+		# ступени/крыльцо под портиком
+		mb.add_box_basis(p_base + Vector3(0, 0.06, 0), Vector3(port_w + 0.6, 0.12, port_d + 0.3), b_front, world.extra_mats["concrete"])
+		# дублируем вывеску на козырьке портика, чтобы её не закрывали колонны
+		var p_sign := out_l * (wall_dist + port_d + 0.28) + Vector3(0, port_h + 0.10, 0)
+		mb.add_box_basis(p_sign, Vector3(minf(bw + 0.2, port_w - 0.4), bh, 0.12), b_front, MatLib.flat_material(sign_color, 0.52))
+		labels.append({"text": sign_text, "pos": p_sign + out_l * 0.09, "rot_y": atan2(out_l.x, out_l.z),
+			"font_size": sign_font, "pixel": clampf(minf(bw, port_w - 0.8) / maxf(1.0, float(sign_text.length())) * 0.14, 0.0028, 0.0056),
+			"color": Color(0.99, 0.95, 0.84), "width": 0.0, "outline": 10})
 
 
 func build_doors() -> void:

@@ -1,20 +1,59 @@
 class_name WorldInteriors
 extends RefCounted
-## Строит 12 зданий с интерьерами: магазин, аптеку, администрацию, кафе и 8 жилых домов.
+## Строит 25 зданий с интерьерами: магазины, аптеки, поликлиника, ЦРБ, кинотеатр, РДК, почта, Сбербанк, школа искусств, музей, администрация, кафе и 8 домов.
 
 const STYLE_CFG := {
 	"store": {"role": "store", "facade": "plaster_cream", "trim": "white", "roof_kind": "flat", "roof_mat": "flat", "roof_h": 0.4,
 		"floor": "tile", "door_total": 2.2, "door_color": Color(0.16, 0.22, 0.30), "sign_color": Color(0.55, 0.12, 0.14),
 		"sign_width": 12.5, "sign_y": 3.32, "sign_font": 150, "wallpaper_tint": Color(0.94, 0.92, 0.86)},
+	"victoria": {"role": "store", "facade": "plaster_cream", "trim": "white", "roof_kind": "hip", "roof_mat": "metal_red", "roof_h": 1.8,
+		"floor": "tile", "door_total": 2.2, "door_color": Color(0.16, 0.24, 0.36), "sign_color": Color(0.12, 0.34, 0.66),
+		"sign_width": 10.5, "sign_y": 3.5, "sign_font": 130, "wallpaper_tint": Color(0.96, 0.93, 0.86), "blue_band": true},
+	"dept_store": {"role": "store", "facade": "plaster_olive", "trim": "white", "roof_kind": "gable", "roof_mat": "metal_brown", "roof_h": 2.2,
+		"floor": "tile", "door_total": 2.2, "door_color": Color(0.24, 0.22, 0.18), "sign_color": Color(0.18, 0.28, 0.42),
+		"sign_width": 11.0, "sign_y": 3.2, "sign_font": 130, "wallpaper_tint": Color(0.92, 0.92, 0.86)},
 	"pharmacy": {"role": "pharmacy", "facade": "plaster_white", "trim": "white", "roof_kind": "gable", "roof_mat": "slate", "roof_h": 2.0,
 		"floor": "tile", "door_total": 1.12, "door_color": Color(0.13, 0.30, 0.23), "sign_color": Color(0.08, 0.34, 0.22),
-		"sign_width": 6.8, "sign_y": 2.95, "sign_font": 104, "wallpaper_tint": Color(0.86, 0.94, 0.90)},
+		"sign_width": 6.8, "sign_y": 2.95, "sign_font": 104, "wallpaper_tint": Color(0.86, 0.94, 0.90), "cross_color": Color(0.12, 0.72, 0.36)},
+	"pharmacy_green": {"role": "pharmacy", "facade": "plaster_olive", "trim": "white", "roof_kind": "hip", "roof_mat": "metal_green", "roof_h": 2.2,
+		"floor": "tile", "door_total": 1.25, "door_color": Color(0.10, 0.32, 0.20), "sign_color": Color(0.08, 0.44, 0.22),
+		"sign_width": 9.2, "sign_y": 2.95, "sign_font": 104, "wallpaper_tint": Color(0.86, 0.95, 0.90), "cross_color": Color(0.16, 0.82, 0.40)},
 	"admin": {"role": "admin", "facade": "plaster_cream", "trim": "white", "roof_kind": "hip", "roof_mat": "metal_green", "roof_h": 2.35,
 		"floor": "wood", "door_total": 1.8, "door_color": Color(0.26, 0.19, 0.13), "sign_color": Color(0.10, 0.22, 0.38),
 		"sign_width": 10.0, "sign_y": 3.25, "sign_font": 112, "wallpaper_tint": Color(0.95, 0.90, 0.78)},
+	"socprotect": {"role": "admin", "facade": "brick_light", "trim": "white", "roof_kind": "hip", "roof_mat": "slate", "roof_h": 1.8,
+		"floor": "tile", "door_total": 1.8, "door_color": Color(0.20, 0.24, 0.30), "sign_color": Color(0.12, 0.26, 0.44),
+		"sign_width": 9.0, "sign_y": 3.10, "sign_font": 110, "wallpaper_tint": Color(0.92, 0.92, 0.88)},
 	"cafe": {"role": "cafe", "facade": "plaster_beige", "trim": "wood", "roof_kind": "gable", "roof_mat": "metal_brown", "roof_h": 2.1,
 		"floor": "wood", "door_total": 1.3, "door_color": Color(0.32, 0.19, 0.11), "sign_color": Color(0.34, 0.17, 0.10),
 		"sign_width": 6.6, "sign_y": 2.95, "sign_font": 100, "wallpaper_tint": Color(0.94, 0.84, 0.68)},
+	"clinic": {"role": "hospital", "facade": "plaster_white", "trim": "white", "roof_kind": "flat", "roof_mat": "flat", "roof_h": 0.4,
+		"floor": "tile", "door_total": 2.2, "door_color": Color(0.18, 0.34, 0.44), "sign_color": Color(0.10, 0.34, 0.50),
+		"sign_width": 10.5, "sign_y": 4.95, "sign_font": 120, "wallpaper_tint": Color(0.88, 0.94, 0.96), "cross_color": Color(0.84, 0.16, 0.16), "portico": true},
+	"hospital": {"role": "hospital", "facade": "plaster_beige", "trim": "white", "roof_kind": "hip", "roof_mat": "metal_blue", "roof_h": 2.2,
+		"floor": "tile", "door_total": 2.4, "door_color": Color(0.18, 0.34, 0.42), "sign_color": Color(0.10, 0.30, 0.48),
+		"sign_width": 12.0, "sign_y": 4.95, "sign_font": 124, "wallpaper_tint": Color(0.90, 0.95, 0.96), "cross_color": Color(0.86, 0.16, 0.16), "portico": true},
+	"hospital_b": {"role": "hospital", "facade": "plaster_white", "trim": "white", "roof_kind": "gable", "roof_mat": "metal_blue", "roof_h": 2.0,
+		"floor": "tile", "door_total": 2.0, "door_color": Color(0.20, 0.36, 0.42), "sign_color": Color(0.12, 0.36, 0.48),
+		"sign_width": 9.8, "sign_y": 3.15, "sign_font": 110, "wallpaper_tint": Color(0.90, 0.95, 0.95), "cross_color": Color(0.84, 0.16, 0.16)},
+	"cinema": {"role": "cinema", "facade": "plaster_cream", "trim": "white", "roof_kind": "hip", "roof_mat": "metal_red", "roof_h": 2.6,
+		"floor": "tile", "door_total": 2.4, "door_color": Color(0.36, 0.14, 0.14), "sign_color": Color(0.62, 0.12, 0.14),
+		"sign_width": 10.0, "sign_y": 4.90, "sign_font": 136, "wallpaper_tint": Color(0.28, 0.24, 0.26), "portico": true},
+	"rdk": {"role": "rdk", "facade": "plaster_beige", "trim": "white", "roof_kind": "hip", "roof_mat": "metal_brown", "roof_h": 2.4,
+		"floor": "wood", "door_total": 2.4, "door_color": Color(0.34, 0.20, 0.12), "sign_color": Color(0.42, 0.18, 0.16),
+		"sign_width": 10.8, "sign_y": 4.95, "sign_font": 124, "wallpaper_tint": Color(0.94, 0.89, 0.78), "portico": true},
+	"post": {"role": "post", "facade": "plaster_lightblue", "trim": "white", "roof_kind": "gable", "roof_mat": "metal_blue", "roof_h": 2.1,
+		"floor": "tile", "door_total": 1.8, "door_color": Color(0.10, 0.26, 0.50), "sign_color": Color(0.08, 0.26, 0.58),
+		"sign_width": 9.8, "sign_y": 3.05, "sign_font": 116, "wallpaper_tint": Color(0.90, 0.93, 0.98)},
+	"bank": {"role": "bank", "facade": "plaster_white", "trim": "white", "roof_kind": "hip", "roof_mat": "metal_green", "roof_h": 2.0,
+		"floor": "tile", "door_total": 1.8, "door_color": Color(0.10, 0.36, 0.20), "sign_color": Color(0.08, 0.44, 0.22),
+		"sign_width": 8.6, "sign_y": 4.85, "sign_font": 128, "wallpaper_tint": Color(0.90, 0.95, 0.91)},
+	"art_school": {"role": "school", "facade": "brick_red", "trim": "white", "roof_kind": "gable", "roof_mat": "tile", "roof_h": 2.2,
+		"floor": "wood", "door_total": 1.6, "door_color": Color(0.32, 0.20, 0.12), "sign_color": Color(0.32, 0.18, 0.36),
+		"sign_width": 9.2, "sign_y": 3.05, "sign_font": 100, "wallpaper_tint": Color(0.96, 0.92, 0.84)},
+	"museum": {"role": "museum", "facade": "plaster_cream", "trim": "white", "roof_kind": "hip", "roof_mat": "metal_brown", "roof_h": 2.2,
+		"floor": "wood", "door_total": 1.8, "door_color": Color(0.30, 0.20, 0.12), "sign_color": Color(0.12, 0.28, 0.50),
+		"sign_width": 7.6, "sign_y": 3.05, "sign_font": 120, "wallpaper_tint": Color(0.96, 0.91, 0.80), "blue_band": true, "portico": true},
 	"house_a": {"role": "house", "facade": "brick_red", "trim": "white", "roof_kind": "gable", "roof_mat": "slate", "roof_h": 2.1,
 		"floor": "wood", "door_color": Color(0.36, 0.22, 0.13), "wallpaper_tint": Color(0.95, 0.86, 0.72)},
 	"house_b": {"role": "house", "facade": "plaster_olive", "trim": "white", "roof_kind": "hip", "roof_mat": "metal_green", "roof_h": 2.3,
@@ -59,6 +98,20 @@ static func build(world: WorldBuilder) -> void:
 				WorldInteriorsPublic.layout_admin(b)
 			"cafe":
 				WorldInteriorsPublic.layout_cafe(b)
+			"hospital":
+				WorldInteriorsPublic.layout_hospital(b)
+			"cinema":
+				WorldInteriorsPublic.layout_cinema(b)
+			"rdk":
+				WorldInteriorsPublic.layout_rdk(b)
+			"post":
+				WorldInteriorsPublic.layout_post(b)
+			"bank":
+				WorldInteriorsPublic.layout_bank(b)
+			"school":
+				WorldInteriorsPublic.layout_school(b)
+			"museum":
+				WorldInteriorsPublic.layout_museum(b)
 			_:
 				layout_house(b)
 		b.build_roof_local()

@@ -9,6 +9,21 @@ const ENTERABLES := {
 	96914106: {"role": "pharmacy", "title": "Аптека 36,6", "sign": "АПТЕКА", "style": "pharmacy", "levels": 1, "wall_h": 3.8},
 	94158161: {"role": "admin", "title": "Администрация", "sign": "АДМИНИСТРАЦИЯ", "style": "admin", "levels": 1, "wall_h": 4.2},
 	854304519: {"role": "cafe", "title": "Кафе «Софора»", "sign": "КАФЕ «СОФОРА»", "style": "cafe", "levels": 1, "wall_h": 3.8},
+	# --- Основные общественные здания вокруг парка, больницы и главных улиц ---
+	93952207: {"role": "hospital", "title": "Центральная поликлиника", "sign": "ПОЛИКЛИНИКА", "style": "clinic", "levels": 2, "wall_h": 6.4},
+	292819806: {"role": "hospital", "title": "Отрадненская ЦРБ", "sign": "ОТРАДНЕНСКАЯ ЦРБ", "style": "hospital", "levels": 2, "wall_h": 6.4},
+	292819810: {"role": "hospital", "title": "ЦРБ — корпус №2", "sign": "СТАЦИОНАР ЦРБ", "style": "hospital_b", "levels": 1, "wall_h": 4.0},
+	93952189: {"role": "cinema", "title": "Кинотеатр «Заря»", "sign": "КИНОТЕАТР", "style": "cinema", "levels": 1, "wall_h": 5.8},
+	93952179: {"role": "pharmacy", "title": "Аптека Апрель", "sign": "АПТЕКА АПРЕЛЬ", "style": "pharmacy_green", "levels": 1, "wall_h": 3.7},
+	94158155: {"role": "store", "title": "Магазин «Виктория»", "sign": "ВИКТОРИЯ", "style": "victoria", "levels": 2, "wall_h": 6.6},
+	94158153: {"role": "admin", "title": "Социальная защита", "sign": "СОЦЗАЩИТА", "style": "socprotect", "levels": 1, "wall_h": 4.0},
+	96914089: {"role": "rdk", "title": "РДК (Дом культуры)", "sign": "ДОМ КУЛЬТУРЫ", "style": "rdk", "levels": 2, "wall_h": 6.3},
+	96914096: {"role": "post", "title": "Почта России", "sign": "ПОЧТА РОССИИ", "style": "post", "levels": 1, "wall_h": 3.8},
+	366498787: {"role": "store", "title": "Универмаг", "sign": "УНИВЕРМАГ", "style": "dept_store", "levels": 1, "wall_h": 4.0},
+	96914124: {"role": "bank", "title": "Сбербанк", "sign": "СБЕРБАНК", "style": "bank", "levels": 2, "wall_h": 6.3},
+	96913960: {"role": "school", "title": "Школа искусств", "sign": "ШКОЛА ИСКУССТВ", "style": "art_school", "levels": 1, "wall_h": 3.8},
+	295177921: {"role": "museum", "title": "Краеведческий музей", "sign": "МУЗЕЙ", "style": "museum", "levels": 1, "wall_h": 3.8},
+	# --- Жилые дома с интерьерами ---
 	736433652: {"role": "house", "title": "Дом на улице Ленина, 11", "sign": "ул. Ленина, 11", "style": "house_a", "levels": 1, "wall_h": 3.2},
 	296477376: {"role": "house", "title": "Дом на Революционной, 14", "sign": "Революционная, 14", "style": "house_b", "levels": 2, "wall_h": 5.9},
 	295178225: {"role": "house", "title": "Дом на улице Фрунзе, 31", "sign": "ул. Фрунзе, 31", "style": "house_c", "levels": 1, "wall_h": 3.2},
@@ -248,9 +263,7 @@ func surface_at(pos: Vector3) -> String:
 		var lz := dx * sin(ang) + dz * cos(ang)
 		if absf(lx) < float(bd["w"]) * 0.5 and absf(lz) < float(bd["d"]) * 0.5 and pos.y > -0.5 and pos.y < 6.5:
 			var role: String = ENTERABLES[id]["role"]
-			if role == "house":
-				return "wood"
-			if role == "cafe":
+			if role in ["house", "cafe", "museum", "rdk", "school"]:
 				return "wood"
 			return "tile"
 	# дороги

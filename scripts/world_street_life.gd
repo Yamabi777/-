@@ -8,6 +8,7 @@ static func build(world: WorldBuilder) -> void:
 	_power_poles(world)
 	_bus_stops(world)
 	_kiosks(world)
+	_perimeter_details(world)
 	_parked_spots(world)
 
 
@@ -43,6 +44,9 @@ static func _street_signs(world: WorldBuilder) -> void:
 		Vector2(70, 380), Vector2(-300, 450), Vector2(-390, 735), Vector2(195, -900),
 		Vector2(200, 330), Vector2(-480, 520), Vector2(-610, 900), Vector2(-80, -86),
 		Vector2(130, 350), Vector2(10, -27), Vector2(250, 450), Vector2(-250, 620),
+		# Углы вокруг парка, больницы (ЦРБ / поликлиника) и ул. Первомайской / Красной / Фрунзе / Ленина
+		Vector2(-194, 200), Vector2(4, 148), Vector2(194, 92), Vector2(96, 392),
+		Vector2(-179, 428), Vector2(-224, 386), Vector2(-263, 218), Vector2(26, 116),
 	]
 	var batches: Dictionary = {}
 	for ti in targets.size():
@@ -220,7 +224,7 @@ static func _in_any_water(world: WorldBuilder, x: float, z: float) -> bool:
 
 static func _bus_stops(world: WorldBuilder) -> void:
 	var spots := []
-	for target in [Vector2(-123, 403), Vector2(68, 112), Vector2(-620, 880)]:
+	for target in [Vector2(-123, 403), Vector2(68, 112), Vector2(-620, 880), Vector2(105, 376), Vector2(174, 92)]:
 		var nr := world.nearest_road_point(target.x, target.y)
 		if float(nr["dist"]) > 22.0:
 			continue
@@ -443,3 +447,91 @@ static func _parked_spots(world: WorldBuilder) -> void:
 	world.parked_spots = spots
 	if not spots.is_empty():
 		world.landmarks["car_spot"] = spots[0]
+
+
+static func _perimeter_details(world: WorldBuilder) -> void:
+	var batches: Dictionary = {}
+	var white_paint: Material = MatLib.flat_material(Color(0.92, 0.90, 0.84), 0.78)
+	var sign_blue: Material = MatLib.flat_material(Color(0.08, 0.30, 0.62), 0.50)
+	var pole_mat: Material = world.extra_mats["metal_dark"]
+	var flower_mats: Array = [
+		MatLib.flat_material(Color(0.86, 0.24, 0.28), 0.82),
+		MatLib.flat_material(Color(0.94, 0.76, 0.18), 0.82),
+		MatLib.flat_material(Color(0.88, 0.42, 0.62), 0.82),
+	]
+	# Зебры и знаки пешеходного перехода у основных зданий вокруг парка и больницы
+	var crossings := [
+		Vector2(-194, 200),  # Аптека Апрель (Первомайская)
+		Vector2(4, 148),     # Виктория (Первомайская)
+		Vector2(194, 92),    # Отрадненская ЦРБ (Первомайская)
+		Vector2(96, 392),    # Центральная поликлиника (Фрунзе)
+		Vector2(-179, 428),  # Универмаг (Ленина)
+		Vector2(-224, 386),  # Сбербанк (Комарова)
+		Vector2(-263, 218),  # Краеведческий музей (Первомайская)
+		Vector2(26, 116),    # Социальная защита (Фрунзе)
+	]
+	for c in crossings:
+		var nr := world.nearest_road_point(c.x, c.y)
+		if float(nr.get("dist", 99.0)) > 16.0:
+			continue
+		var dir: Vector2 = nr["dir"]
+		if dir.length_squared() < 0.1:
+			continue
+		var normal := Vector2(-dir.y, dir.x)
+		var center := Vector2(float(nr["x"]), float(nr["z"]))
+		var rw := float(nr["width"])
+		var mb := _batch(batches, world, center.x, center.y)
+		for k in 6:
+			var off := -2.0 + float(k) * 0.8
+			var p0 := center + dir * off - normal * (rw * 0.5 - 0.6)
+			var p1 := center + dir * off + normal * (rw * 0.5 - 0.6)
+			var w2 := 0.22
+			var q0 := p0 - dir * w2
+			var q1 := p0 + dir * w2
+			var q2 := p1 + dir * w2
+			var q3 := p1 - dir * w2
+			mb.add_quad(Vector3(q0.x, 0.015, q0.y), Vector3(q1.x, 0.015, q1.y), Vector3(q2.x, 0.015, q2.y), Vector3(q3.x, 0.015, q3.y), white_paint, Vector3.UP)
+		# стойка знака перехода на обочине
+		var sp := center + normal * (rw * 0.5 + 1.15)
+		if world.is_clear_of_buildings(sp.x, sp.y, 0.6):
+			mb.add_prism(sp, Vector2(0.045, 0.045), 0.0, 2.75, 6, pole_mat, 0.85, 0.0, true, false)
+			var b_s := Basis(Vector3(normal.x, 0.0, normal.y).normalized(), Vector3.UP, Vector3(dir.x, 0.0, dir.y).normalized())
+			mb.add_box_basis(Vector3(sp.x, 2.48, sp.y), Vector3(0.68, 0.68, 0.05), b_s, white_paint)
+			mb.add_box_basis(Vector3(sp.x, 2.48, sp.y), Vector3(0.56, 0.56, 0.065), b_s, sign_blue)
+	# Благоустройство у Центральной поликлиники и Отрадненской ЦРБ: скамейки, клумбы, указатель
+	var care_spots := [
+		{"x": 91.5, "z": 399.5, "yaw": 1.32, "label": "ПОЛИКЛИНИКА"},
+		{"x": 191.5, "z": 96.5, "yaw": 0.28, "label": "БОЛЬНИЦА · ЦРБ"},
+	]
+	for ci in care_spots.size():
+		var cs: Dictionary = care_spots[ci]
+		var bx := float(cs["x"])
+		var bz := float(cs["z"])
+		var chunk := world.get_chunk_at(bx, bz)
+		var mb := _batch(batches, world, bx, bz)
+		var yaw := float(cs["yaw"])
+		var fwd := Vector3(sin(yaw), 0.0, cos(yaw))
+		var right := Vector3(cos(yaw), 0.0, -sin(yaw))
+		# две клумбы по краям входа
+		for sgn in [-1.0, 1.0]:
+			var fp := Vector3(bx, 0.0, bz) + right * (float(sgn) * 4.4)
+			if not world.is_clear_of_buildings(fp.x, fp.z, 0.6):
+				continue
+			mb.add_box(fp + Vector3(0, 0.16, 0), Vector3(1.9, 0.32, 1.15), world.extra_mats["concrete"], yaw)
+			mb.add_box(fp + Vector3(0, 0.34, 0), Vector3(1.65, 0.08, 0.90), world.extra_mats["soil_field"], yaw)
+			for fi in 4:
+				var foff := fp + right * (float(fi) * 0.38 - 0.57) + Vector3(0, 0.44, 0)
+				mb.add_box(foff, Vector3(0.24, 0.16, 0.24), flower_mats[(fi + ci) % flower_mats.size()], yaw)
+		# указатель у дороги (сбоку от входа, не перекрывая проход)
+		var sp2 := Vector3(bx, 0.0, bz) + fwd * 3.2 + right * 5.8
+		if world.is_clear_of_buildings(sp2.x, sp2.z, 0.6):
+			mb.add_prism(Vector2(sp2.x, sp2.z), Vector2(0.06, 0.06), 0.0, 2.85, 6, pole_mat, 0.85, 0.0, true, false)
+			var bs := Basis(right, Vector3.UP, fwd)
+			mb.add_box_basis(sp2 + Vector3(0, 2.62, 0), Vector3(2.5, 0.48, 0.07), bs, white_paint)
+			mb.add_box_basis(sp2 + Vector3(0, 2.62, 0), Vector3(2.36, 0.38, 0.085), bs, sign_blue)
+			for sgn in [1.0, -1.0]:
+				var nrm := fwd * float(sgn)
+				world.sign_labels.append(_label(chunk, String(cs["label"]), sp2 + Vector3(0, 2.62, 0) + nrm * 0.06, atan2(nrm.x, nrm.z), 56, 0.0030, Color(0.98, 0.96, 0.90)))
+	for key in batches.keys():
+		var coords := String(key).split("_")
+		batches[key].commit(world.get_chunk(int(coords[0]), int(coords[1])), "PerimeterDetails_" + String(key), false)
