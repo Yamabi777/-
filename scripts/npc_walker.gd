@@ -221,12 +221,14 @@ func _physics_process(delta: float) -> void:
 	var dist := d.length()
 	if dist > 0.05:
 		var dir := d / dist
-		# обход мелких препятствий, которых нет на навмеше (скамьи, фонари, ограды)
-		if test_move(global_transform, dir * 1.05):
+		# обход мелких препятствий, которых нет на навмеше (поднимаем капсулу на 0.25 м, чтобы не цеплять бордюры)
+		var probe_xf := global_transform
+		probe_xf.origin.y += 0.25
+		if test_move(probe_xf, dir * 1.05):
 			var steered := false
 			for ang in [0.85, -0.85, 1.45, -1.45, 2.1, -2.1]:
 				var alt: Vector3 = dir.rotated(Vector3.UP, float(ang))
-				if not test_move(global_transform, alt * 1.05):
+				if not test_move(probe_xf, alt * 1.05):
 					dir = alt
 					steered = true
 					break

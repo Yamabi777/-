@@ -304,10 +304,12 @@ func _input(event: InputEvent) -> void:
 		var kc := (event as InputEventKey).keycode
 		for i in mini(_items.size(), KEYCODES.size()):
 			if kc == KEYCODES[i]:
+				_block_hud_input()
 				_choose(String(_items[i]["id"]))
 				get_viewport().set_input_as_handled()
 				return
 		if kc == KEY_0 or kc == KEY_SPACE:
+			_block_hud_input()
 			active_dance = ""
 			_refresh_cards()
 			close_menu(true)
@@ -315,9 +317,16 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if kc == KEY_ESCAPE or kc == KEY_B or event.is_action_pressed("dance_menu"):
+			_block_hud_input()
 			close_menu(false)
 			get_viewport().set_input_as_handled()
 			return
+
+
+func _block_hud_input() -> void:
+	var h := get_tree().get_first_node_in_group("hud")
+	if h != null and h.has_method("block_input_this_frame"):
+		h.call("block_input_this_frame")
 
 
 func _process(delta: float) -> void:

@@ -507,5 +507,8 @@ func _input(event: InputEvent) -> void:
 	if not is_open:
 		return
 	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_ESCAPE:
+		var h := get_tree().get_first_node_in_group("hud")
+		if h != null and h.has_method("block_input_this_frame"):
+			h.call("block_input_this_frame")
 		close_panel()
 		get_viewport().set_input_as_handled()

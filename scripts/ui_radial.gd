@@ -53,6 +53,12 @@ func close_menu(silent: bool = true) -> void:
 		menu_closed.emit()
 
 
+func _block_hud_input() -> void:
+	var h := get_tree().get_first_node_in_group("hud")
+	if h != null and h.has_method("block_input_this_frame"):
+		h.call("block_input_this_frame")
+
+
 func _input(event: InputEvent) -> void:
 	if not is_open:
 		return
@@ -60,26 +66,31 @@ func _input(event: InputEvent) -> void:
 		var kc := (event as InputEventKey).keycode
 		for i in ITEMS.size():
 			if kc == KEYCODES[i]:
+				_block_hud_input()
 				_choose(i)
 				get_viewport().set_input_as_handled()
 				return
 		if kc == KEY_ESCAPE or event.is_action_pressed("emote_menu"):
+			_block_hud_input()
 			_cancel()
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
+			_block_hud_input()
 			if hover_idx >= 0:
 				_choose(hover_idx)
 			else:
 				_cancel()
 			get_viewport().set_input_as_handled()
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
+			_block_hud_input()
 			_cancel()
 			get_viewport().set_input_as_handled()
 	elif event is InputEventJoypadButton and event.pressed:
 		var jb := event as InputEventJoypadButton
 		if jb.button_index == JOY_BUTTON_B:
+			_block_hud_input()
 			_cancel()
 			get_viewport().set_input_as_handled()
 

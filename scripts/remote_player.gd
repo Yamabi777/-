@@ -32,9 +32,15 @@ func set_in_vehicle(v: Node3D) -> void:
 	_in_vehicle = v
 	if v != null:
 		visible = false
+		if rig != null:
+			rig.cancel_emotion(false)
+			if rig.seated:
+				rig.set_seated(false)
+			rig._cancel_attack()
 	else:
-		visible = true
+		# ждём первый свежий снимок после выхода, чтобы аватар не мелькал на старом месте
 		_inited = false
+		visible = false
 
 
 func is_in_vehicle() -> bool:
@@ -61,6 +67,7 @@ func apply_snapshot(st: Dictionary) -> void:
 	on_floor = fl
 	if not _inited:
 		_inited = true
+		visible = true
 		global_position = target_pos
 		rig.rotation.y = target_yaw
 	if rig.is_ready_rig:
@@ -79,6 +86,8 @@ func _update_rig(st: Dictionary) -> void:
 		if not rig.ko_active:
 			rig.play_ko()
 		return
+	elif rig.ko_active:
+		rig.revive()
 	if atk != "":
 		if not rig.attack_active or rig.attack_kind != atk:
 			rig.play_attack(atk)

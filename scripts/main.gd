@@ -26,6 +26,7 @@ var audio_birds: AudioStreamPlayer
 var audio_city: AudioStreamPlayer
 var audio_river: AudioStreamPlayer
 var dance_beat: DanceBeat
+var quests: QuestManager
 var game_started: bool = false
 var starting: bool = false
 var paused: bool = false
@@ -287,6 +288,13 @@ func _start_game() -> void:
 	_step_loading(0.97, "Звук станицы: ветер, птицы, река и шаги…")
 	await get_tree().process_frame
 	_build_ambience()
+	quests = QuestManager.new()
+	add_child(quests)
+	quests.progress_changed.connect(func(done: int, total: int, respect: int, title: String, desc: String, dist_m: int):
+		if hud != null:
+			hud.update_quest(done, total, respect, title, desc, dist_m)
+	)
+	quests.setup(world, player, hud)
 
 	_step_loading(1.0, "Готово! Добро пожаловать в Отрадную.")
 	await get_tree().process_frame
@@ -323,7 +331,33 @@ func _collect_markers() -> void:
 		markers.append({"pos": Vector2(float(sq["x"]), float(sq["z"])), "label": "Площадь", "color": Color(1.0, 0.82, 0.35), "major": true})
 	if world.landmarks.has("church"):
 		var ch: Dictionary = world.landmarks["church"]
-		markers.append({"pos": Vector2(float(ch["x"]), float(ch["z"])), "label": "Храм", "color": Color(0.98, 0.90, 0.60), "major": true})
+		markers.append({"pos": Vector2(float(ch["x"]), float(ch["z"])), "label": "Храм Рождества", "color": Color(0.98, 0.90, 0.60), "major": true})
+	# Реальные исторические и культурные объекты Отрадной из OSM
+	var seen_poi := {}
+	for poi in world.data.get("pois", []):
+		var pn := String(poi.get("name", ""))
+		if pn == "":
+			continue
+		var label_out := ""
+		var col := Color(0.76, 0.84, 0.94)
+		if pn.contains("Кинотеатр"):
+			label_out = "Кинотеатр «Заря»"
+			col = Color(0.92, 0.68, 0.98)
+		elif pn == "Музей":
+			label_out = "Музей"
+			col = Color(0.92, 0.82, 0.56)
+		elif pn == "РДК":
+			label_out = "РДК"
+			col = Color(0.82, 0.72, 0.96)
+		elif pn.contains("СОШ") and pn.contains("1"):
+			label_out = "Школа №1"
+			col = Color(0.56, 0.84, 0.92)
+		elif pn == "ЦРБ":
+			label_out = "ЦРБ"
+			col = Color(0.94, 0.52, 0.52)
+		if label_out != "" and not seen_poi.has(label_out):
+			seen_poi[label_out] = true
+			markers.append({"pos": Vector2(float(poi["x"]), float(poi["z"])), "label": label_out, "color": col, "major": false})
 	if world.landmarks.has("market"):
 		var mk: Dictionary = world.landmarks["market"]
 		markers.append({"pos": Vector2(float(mk["x"]), float(mk["z"])), "label": "Рынок", "color": Color(0.86, 0.55, 0.38), "major": true})
@@ -554,6 +588,8 @@ func _on_dance_selected(dance_id: String, with_beat: bool) -> void:
 			elif dance_id == "dance":
 				dname = "Фристайл"
 			hud.toast("♪ Танец: %s · движение остановит" % dname)
+		if ok and quests != null:
+			quests.notify_dance(dance_id)
 
 
 func _on_dance_stopped() -> void:
@@ -589,6 +625,8 @@ func _on_entered_vehicle(v: Node) -> void:
 	active_vehicle = v as Vehicle
 	hud.set_driving(true, active_vehicle.title)
 	hud.set_prompt("")
+	if quests != null:
+		quests.set_active_vehicle(active_vehicle)
 	if env != null:
 		env.focus_node = active_vehicle
 
@@ -596,6 +634,8 @@ func _on_entered_vehicle(v: Node) -> void:
 func _on_exited_vehicle(_v: Node) -> void:
 	active_vehicle = null
 	hud.set_driving(false)
+	if quests != null:
+		quests.set_active_vehicle(null)
 	if env != null and player != null:
 		env.focus_node = player
 	_capture_mouse()
@@ -864,6 +904,9 @@ func _on_net_npcs_snapshot(data: Array) -> void:
 			n.rig.rotation.y = yaw
 		if absf(n.hp - hp) > 0.5:
 			n.hp = hp
+			if hp <= 0.0 and not n.ko_active and n.rig != null:
+				n.ko_active = true
+				n.rig.play_ko()
 
 
 func _on_net_door_state(idx: int, open: bool) -> void:
@@ -982,6 +1025,8 @@ func _apply_vehicle_seats(v: Vehicle, old_seats: Array) -> void:
 func _local_enter_passenger(v: Vehicle, seat: int) -> void:
 	if player == null or player.riding_vehicle == v:
 		return
+	if player.seated_on != null:
+		player._stand_from_ring()
 	player._cancel_attack()
 	player.rig.cancel_emotion()
 	player.riding_vehicle = v
@@ -1037,7 +1082,9 @@ func _pause_game() -> void:
 	if paused:
 		return
 	paused = true
-	get_tree().paused = true
+	# В сетевой игре не ставим SceneTree на паузу, чтобы не замораживать остальных игроков
+	if net == null or not net.is_online():
+		get_tree().paused = true
 	if hud != null:
 		hud.set_prompt("")
 		hud.show_pause(true)
@@ -1059,6 +1106,8 @@ func _process(delta: float) -> void:
 		return
 	# пауза и модальные окна
 	if Input.is_action_just_pressed("pause"):
+		if hud.is_input_blocked():
+			return
 		if hud.settings_panel != null and hud.settings_panel.is_open:
 			hud.settings_panel.close_panel()
 		elif hud.dance_menu != null and hud.dance_menu.is_open:
@@ -1069,13 +1118,17 @@ func _process(delta: float) -> void:
 			hud.radial._cancel()
 		elif hud.big_map_overlay.visible:
 			hud.toggle_big_map()
-		elif net != null and net.is_online():
-			hud.toast("В сетевой игре пауза недоступна")
 		else:
 			_pause_game()
 		return
 	if paused:
 		return
+
+	# большая карта (M открывает и закрывает!)
+	if Input.is_action_just_pressed("map_toggle") and not hud.is_blocking_map_toggle():
+		var open := hud.toggle_big_map()
+		if not open:
+			_capture_mouse()
 
 	# переключатели мира
 	if not hud.is_modal_open():
@@ -1091,10 +1144,6 @@ func _process(delta: float) -> void:
 			else:
 				env.cycle_speed()
 				hud.toast(env.get_speed_label())
-		if Input.is_action_just_pressed("map_toggle"):
-			var open := hud.toggle_big_map()
-			if not open:
-				_capture_mouse()
 
 	# джойстик
 	player.touch_input = hud.joystick.value if hud.joystick.visible else Vector2.ZERO
@@ -1135,6 +1184,8 @@ func _process(delta: float) -> void:
 	if dance_beat != null and dance_beat.playing:
 		if active_vehicle != null or player.riding_vehicle != null or not player.rig.emotion_active or not EmoteOverlay.is_overlay_dance(player.rig.current_emotion):
 			dance_beat.stop_beat()
+			if hud != null and hud.dance_menu != null:
+				hud.dance_menu.set_active_dance("")
 
 	# локация и стриминг чанков
 	_loc_timer -= delta

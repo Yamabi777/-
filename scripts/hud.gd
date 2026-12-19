@@ -34,13 +34,25 @@ var dance_menu: UiDanceMenu
 var settings_panel: UiSettingsPanel
 var fps_lbl: Label
 var net_badge_lbl: Label
+var quest_title_lbl: Label
+var quest_desc_lbl: Label
+var quest_meta_lbl: Label
 var joystick: UiJoystick
 var toast_lbl: Label
 var pause_overlay: Control
 var _toast_time: float = 0.0
 var _map_timer: float = 0.0
 var _driving: bool = false
+var _input_block_frame: int = -10
 var _mouse_restore_callback: Callable = Callable()
+
+
+func block_input_this_frame() -> void:
+	_input_block_frame = Engine.get_frames_drawn()
+
+
+func is_input_blocked() -> bool:
+	return Engine.get_frames_drawn() <= _input_block_frame + 1
 
 
 func _ready() -> void:
@@ -82,6 +94,24 @@ func setup(bounds: Dictionary, markers: Array, capture_mouse_cb: Callable = Call
 	fps_lbl = _label("FPS: --", 11, Color(0.84, 0.96, 0.74))
 	fps_lbl.visible = bool(GameSettings.get_val("show_fps"))
 	sv.add_child(fps_lbl)
+
+	# --- компактная карточка цели / уважения станицы ---
+	var q_panel := _panel(UiTheme.BG_HUD)
+	q_panel.name = "QuestPanel"
+	root.add_child(q_panel)
+	q_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	q_panel.position = Vector2(16, 134)
+	q_panel.custom_minimum_size = Vector2(268, 0)
+	var qv := VBoxContainer.new()
+	qv.add_theme_constant_override("separation", 2)
+	q_panel.add_child(qv)
+	quest_meta_lbl = _label("ЦЕЛЬ · 0/6 · Уважение: 0", 10, UiTheme.GOLD)
+	qv.add_child(quest_meta_lbl)
+	quest_title_lbl = _label("Танцы на площади", 13, UiTheme.TEXT_MAIN)
+	qv.add_child(quest_title_lbl)
+	quest_desc_lbl = _label("Дойди до Центральной площади и станцуй (B)", 11, UiTheme.TEXT_SOFT)
+	quest_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	qv.add_child(quest_desc_lbl)
 
 	# --- мини-карта справа сверху ---
 	minimap = UiMinimap.new()
@@ -357,6 +387,8 @@ func _build_pause() -> void:
 
 
 func is_modal_open() -> bool:
+	if is_input_blocked():
+		return true
 	if radial != null and radial.is_open:
 		return true
 	if dance_menu != null and dance_menu.is_open:
@@ -364,6 +396,20 @@ func is_modal_open() -> bool:
 	if settings_panel != null and settings_panel.is_open:
 		return true
 	if big_map_overlay != null and big_map_overlay.visible:
+		return true
+	if pause_overlay != null and pause_overlay.visible:
+		return true
+	return false
+
+
+func is_blocking_map_toggle() -> bool:
+	if is_input_blocked():
+		return true
+	if radial != null and radial.is_open:
+		return true
+	if dance_menu != null and dance_menu.is_open:
+		return true
+	if settings_panel != null and settings_panel.is_open:
 		return true
 	if pause_overlay != null and pause_overlay.visible:
 		return true
@@ -396,6 +442,15 @@ func update_net_badge(online: bool, players: int, is_host: bool, ping_ms: int) -
 func update_fps() -> void:
 	if fps_lbl != null and fps_lbl.visible:
 		fps_lbl.text = "FPS: %d" % Engine.get_frames_per_second()
+
+
+func update_quest(done: int, total: int, respect: int, title: String, desc: String, dist_m: int) -> void:
+	if quest_meta_lbl == null:
+		return
+	var dist_txt := (" · %d м" % dist_m) if dist_m >= 0 else ""
+	quest_meta_lbl.text = "ЦЕЛЬ · %d/%d · УВАЖЕНИЕ: %d%s" % [done, total, respect, dist_txt]
+	quest_title_lbl.text = title
+	quest_desc_lbl.text = desc
 
 
 func _on_radial_chosen(emotion: String) -> void:

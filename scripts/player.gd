@@ -259,7 +259,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= GRAVITY * delta
 		_air_time += delta
 		_fall_speed = velocity.y
-	elif Input.is_action_just_pressed("jump"):
+	elif Input.is_action_just_pressed("jump") and not hud_owns_input():
 		_cancel_attack()
 		velocity.y = JUMP_VELOCITY
 		rig.on_jump()
@@ -267,6 +267,9 @@ func _physics_process(delta: float) -> void:
 	velocity.x = hv.x
 	velocity.z = hv.z
 	move_and_slide()
+	if global_position.y < -5.0:
+		global_position = _spawn + Vector3(0.0, 0.5, 0.0)
+		velocity = Vector3.ZERO
 
 	var on_floor := is_on_floor()
 	if on_floor and not _was_on_floor and _air_time > 0.12 and _fall_speed < -2.0:
@@ -448,17 +451,20 @@ func _stand_from_ring() -> void:
 	rs.occupied = false
 	collision.disabled = false
 	rig.set_seated(false)
-	var side := rs.global_transform.basis.x
+	var fwd := rs.global_transform.basis.z
 	var base := rs.global_position
-	global_position = Vector3(base.x + side.x * 1.2, 0.08, base.z + side.z * 1.2)
+	global_position = Vector3(base.x + fwd.x * 1.15, 0.08, base.z + fwd.z * 1.15)
 	velocity = Vector3.ZERO
 	prompt_text = ""
 
 
 func enter_vehicle(v: Node) -> void:
-	if controlled_vehicle != null or v == null or seated_on != null:
+	if controlled_vehicle != null or v == null:
 		return
+	if seated_on != null:
+		_stand_from_ring()
 	_cancel_attack()
+	rig.cancel_emotion()
 	controlled_vehicle = v
 	v.call("set_driver", self)
 	set_active(false)

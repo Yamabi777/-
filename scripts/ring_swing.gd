@@ -42,7 +42,7 @@ func setup(hang: float, ring_mat: Material, rod_mat: Material, phase: float, fac
 	add_child(ring)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var t := float(Time.get_ticks_msec()) * 0.001
 	if occupied:
 		_vel += (-_angle * 2.1 + sin(t * 1.15 + _phase) * 0.10) * delta
@@ -65,4 +65,4 @@ func seat_origin(hs: float) -> Vector3:
 
 
 func seat_yaw() -> float:
-	return rotation.y + facing
+	return global_rotation.y + facing

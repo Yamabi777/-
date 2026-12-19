@@ -68,7 +68,10 @@ func has_free_seat() -> bool:
 func get_exit_point(seat: int) -> Vector3:
 	var side := -1.0 if seat in [0, 2] else 1.0
 	var lz := 0.30 if seat < 2 else 0.80
-	return global_transform * Vector3(side * (car_width * 0.5 + 0.62), 0.02, lz)
+	var flat_basis := Basis(Vector3.UP, global_rotation.y)
+	var out_pos := Vector3(global_position.x, maxf(global_position.y, 0.04), global_position.z) + flat_basis * Vector3(side * (car_width * 0.5 + 0.68), 0.02, lz)
+	out_pos.y = maxf(out_pos.y, 0.05)
+	return out_pos
 
 
 func set_local_passenger(p: Player) -> void:
@@ -174,6 +177,8 @@ func setup(spot: Dictionary, w: int, col_idx: int, deco: bool = true) -> void:
 
 	_build_wheels()
 	if accessible:
+		contact_monitor = true
+		max_contacts_reported = 4
 		_build_camera()
 		_build_lights()
 		_build_audio()
@@ -315,6 +320,9 @@ func set_driver(p: Player) -> void:
 	freeze = false
 	sleeping = false
 	can_sleep = false
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	_prev_roll = 0.0
 	engine_force = 0.0
 	brake = 0.0
 	steering = 0.0
@@ -357,6 +365,8 @@ func exit_vehicle() -> void:
 		tire_player.stop()
 	if headspots.size() > 0:
 		_set_lights(false)
+	if net != null and net.is_online():
+		net.send_vehicle_state(state_dict())
 	Sfx.play_3d(self, "car_door", Vector3.ZERO, -3.0, 1.0, 25.0)
 	p.on_vehicle_exit(self, exit_pos)
 
@@ -385,31 +395,33 @@ func _physics_process(delta: float) -> void:
 	if driver == null:
 		return
 	enter_lock = maxf(0.0, enter_lock - delta)
+	sound_cooldown = maxf(0.0, sound_cooldown - delta)
+	var modal_open := driver.hud_owns_input()
 	# короткая блокировка выхода: иначе то же нажатие F, что посадило героя, в этом же кадре его и высаживает
-	if enter_lock <= 0.0 and Input.is_action_just_pressed("enter_vehicle") and not driver.hud_owns_input():
+	if enter_lock <= 0.0 and Input.is_action_just_pressed("enter_vehicle") and not modal_open:
 		if net != null and net.is_online():
 			enter_lock = 0.5
 			net.request_vehicle_exit(net_id)
 		else:
 			exit_vehicle()
 		return
-	if Input.is_action_just_pressed("lights"):
+	if not modal_open and Input.is_action_just_pressed("lights"):
 		_set_lights(not lights_on)
 		if net != null and net.is_online():
 			net.send_vehicle_state(state_dict())
-	if Input.is_action_just_pressed("camera_toggle"):
+	if not modal_open and Input.is_action_just_pressed("camera_toggle"):
 		cam_mode = (cam_mode + 1) % 3
 		_cam_inited = false
 
-	var steering_in := Input.get_axis("move_right", "move_left")
+	var steering_in := 0.0 if modal_open else Input.get_axis("move_right", "move_left")
 	var fwd_speed := -global_transform.basis.z.dot(linear_velocity)
 	var spd_kmh := fwd_speed * 3.6
 	var steer_limit := lerpf(1.0, 0.24, clampf(absf(spd_kmh) / 100.0, 0.0, 1.0))
 	var max_steer := deg_to_rad(32.0) * steer_limit
 	steering = move_toward(steering, steering_in * max_steer, delta * 2.5)
 
-	var throttle := Input.get_action_strength("move_forward")
-	var back := Input.get_action_strength("move_back")
+	var throttle := 0.0 if modal_open else Input.get_action_strength("move_forward")
+	var back := 0.0 if modal_open else Input.get_action_strength("move_back")
 	var eforce := 0.0
 	var brk := 0.0
 	var power := engine_power
@@ -429,7 +441,7 @@ func _physics_process(delta: float) -> void:
 			eforce = power * 0.62 * back * lim_r
 	else:
 		brk = 1.4
-	if Input.is_action_pressed("jump"):
+	if not modal_open and Input.is_action_pressed("jump"):
 		brk = maxf(brk, maxf(48.0, brake_strength * 1.5))
 	engine_force = eforce
 	brake = brk
@@ -437,7 +449,10 @@ func _physics_process(delta: float) -> void:
 	# анти-крен: противодействуем наклону кузова вокруг продольной оси (лево/право),
 	# чтобы машина не переворачивалась на поворотах и кочках
 	var right := global_transform.basis.x
+	var up_y := global_transform.basis.y.y
 	var roll := asin(clampf(right.y, -1.0, 1.0))
+	if up_y < 0.0:
+		roll = (PI - absf(roll)) * (1.0 if roll >= 0.0 else -1.0)
 	var droll := (roll - _prev_roll) / maxf(delta, 0.0001)
 	_prev_roll = roll
 	var spd_k := clampf(absf(spd_kmh) / 100.0, 0.0, 1.0)
@@ -468,7 +483,7 @@ func _physics_process(delta: float) -> void:
 		brake_cd = 0.55
 		Sfx.play_3d(self, "brake_squeak", Vector3.ZERO, -6.0, randf_range(0.95, 1.05), 30.0)
 	horn_cooldown -= delta
-	if Input.is_action_pressed("horn") and horn_cooldown <= 0.0:
+	if not modal_open and Input.is_action_pressed("horn") and horn_cooldown <= 0.0:
 		horn_cooldown = 0.55
 		play_horn()
 		if net != null and net.is_online():
@@ -476,7 +491,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_model_wheels(steer: float, fwd_speed: float, delta: float) -> void:
-	# передние колёса Granta поворачиваются вместе с рулём, все четыре — крутятся по скорости
+	# передние колёса поворачиваются вместе с рулём, все четыре — крутятся по скорости
+	var spin_dir := 1.0 if using_granta else -1.0
 	for w in model_wheels:
 		var d: Dictionary = w
 		var st := d.get("steer") as Node3D
@@ -484,7 +500,7 @@ func _update_model_wheels(steer: float, fwd_speed: float, delta: float) -> void:
 			st.rotation.y = steer
 		var sp := d.get("spin") as Node3D
 		if sp != null:
-			sp.rotation.x = wrapf(sp.rotation.x + fwd_speed * delta / wheel_radius, -PI, PI)
+			sp.rotation.x = wrapf(sp.rotation.x + spin_dir * fwd_speed * delta / wheel_radius, -PI, PI)
 
 
 func _process(delta: float) -> void:
