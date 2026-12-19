@@ -10,7 +10,6 @@ const SEG_LEN := 28.0
 static func build(world: WorldBuilder) -> void:
 	_build_roads(world)
 	_build_bridges(world)
-	_build_water_barriers(world)
 
 
 static func _chunk_batch(batches: Dictionary, x: float, z: float) -> MeshBatch:

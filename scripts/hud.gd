@@ -293,15 +293,88 @@ func _build_big_map(bounds: Dictionary, markers: Array) -> void:
 	big_map = UiMinimap.new()
 	big_map.name = "BigMap"
 	big_map_overlay.add_child(big_map)
-	var mw := 540.0
+	var mw := 560.0
 	var mh := mw * 980.0 / 850.0
 	big_map.set_anchors_preset(Control.PRESET_CENTER)
-	big_map.offset_left = -mw * 0.5
-	big_map.offset_right = mw * 0.5
-	big_map.offset_top = -mh * 0.5 + 14.0
-	big_map.offset_bottom = mh * 0.5 + 14.0
-	big_map.setup(bounds, 1200.0, "res://assets/ui/map_otradnaya.png")
+	big_map.offset_left = -mw * 0.5 - 90.0
+	big_map.offset_right = mw * 0.5 - 90.0
+	big_map.offset_top = -mh * 0.5 + 10.0
+	big_map.offset_bottom = mh * 0.5 + 10.0
+	big_map.setup(bounds, 1200.0, "res://assets/ui/map_otradnaya.png", true)
 	big_map.markers = markers
+
+	# --- Карточка информации о выбранном месте (как в GTA 5) ---
+	var info_card := PanelContainer.new()
+	info_card.name = "MapInfoCard"
+	info_card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.BG_PANEL, UiTheme.BORDER_GOLD, 1, 10, 18, 16))
+	big_map_overlay.add_child(info_card)
+	info_card.set_anchors_preset(Control.PRESET_CENTER)
+	info_card.offset_left = mw * 0.5 - 66.0
+	info_card.offset_right = mw * 0.5 + 234.0
+	info_card.offset_top = -180.0
+	info_card.offset_bottom = 140.0
+	var iv := VBoxContainer.new()
+	iv.add_theme_constant_override("separation", 10)
+	info_card.add_child(iv)
+	var cat_lbl := _label("КАРТА ОТРАДНОЙ", 11, UiTheme.GOLD)
+	iv.add_child(cat_lbl)
+	var name_lbl := _label("Выберите место на карте", 20, UiTheme.TEXT_MAIN)
+	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	iv.add_child(name_lbl)
+	var div := ColorRect.new()
+	div.custom_minimum_size = Vector2(0, 1)
+	div.color = UiTheme.BORDER_SUBTLE
+	iv.add_child(div)
+	var desc_lbl := _label("Нажмите на любую иконку, чтобы посмотреть информацию.\n\nКлик по пустому месту ставит GPS-метку с маршрутом прямо на миникарту. Правый клик — снять метку.", 13, UiTheme.TEXT_SOFT)
+	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	iv.add_child(desc_lbl)
+	var dist_lbl := _label("", 13, UiTheme.GOLD_BRIGHT)
+	iv.add_child(dist_lbl)
+	var set_wp_btn := Button.new()
+	set_wp_btn.text = "ПОСТАВИТЬ МЕТКУ"
+	set_wp_btn.custom_minimum_size = Vector2(0, 40)
+	set_wp_btn.visible = false
+	UiTheme.style_primary_btn(set_wp_btn, 14, 6)
+	iv.add_child(set_wp_btn)
+	var clear_wp_btn := Button.new()
+	clear_wp_btn.text = "СНЯТЬ МЕТКУ"
+	clear_wp_btn.custom_minimum_size = Vector2(0, 34)
+	clear_wp_btn.visible = UiMinimap.waypoint_active
+	UiTheme.style_secondary_btn(clear_wp_btn, 12, 6, 12, 6)
+	iv.add_child(clear_wp_btn)
+	var sel_state := {"pos": Vector2.ZERO, "label": ""}
+	big_map.marker_selected.connect(func(m: Dictionary, dist_m: int):
+		cat_lbl.text = String(m.get("category", "МЕСТО")).to_upper()
+		name_lbl.text = String(m.get("label", ""))
+		desc_lbl.text = String(m.get("desc", "Ключевое место станицы Отрадной."))
+		dist_lbl.text = "Расстояние: %d м" % dist_m
+		sel_state["pos"] = m["pos"]
+		sel_state["label"] = String(m.get("label", "Метка"))
+		set_wp_btn.visible = true
+	)
+	set_wp_btn.pressed.connect(func():
+		big_map.set_waypoint(sel_state["pos"], String(sel_state["label"]))
+		clear_wp_btn.visible = true
+		toast("GPS-метка: %s" % String(sel_state["label"]))
+	)
+	clear_wp_btn.pressed.connect(func():
+		big_map.clear_waypoint()
+		clear_wp_btn.visible = false
+		toast("Метка снята")
+	)
+	big_map.waypoint_updated.connect(func(active: bool, _wp: Vector2, lbl: String):
+		clear_wp_btn.visible = active
+		if active:
+			cat_lbl.text = "GPS-МАРШРУТ"
+			name_lbl.text = lbl
+			dist_lbl.text = "Маршрут показан фиолетовой линией"
+	)
+	if minimap != null:
+		minimap.waypoint_arrived.connect(func(lbl: String):
+			toast("Вы прибыли: %s!" % lbl)
+			Sfx.play_ui(self, "ui_confirm", -6.0, 1.1)
+		)
 
 	var title := _label("ОТРАДНАЯ · КАРТА ЦЕНТРА", 22, Color(0.99, 0.94, 0.80), 4)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -309,14 +382,14 @@ func _build_big_map(bounds: Dictionary, markers: Array) -> void:
 	title.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	title.offset_left = -300.0
 	title.offset_right = 300.0
-	title.offset_top = 22.0
-	title.offset_bottom = 56.0
-	var sub := _label("жёлтая точка — ваш герой · оранжевые — автомобили · M — закрыть", 13, Color(0.88, 0.86, 0.78), 3)
+	title.offset_top = 18.0
+	title.offset_bottom = 52.0
+	var sub := _label("ЛКМ по иконке — информация · ЛКМ по карте — поставить GPS-метку · ПКМ — снять · M — закрыть", 13, Color(0.88, 0.86, 0.78), 3)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	big_map_overlay.add_child(sub)
 	sub.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	sub.offset_left = -360.0
-	sub.offset_right = 360.0
+	sub.offset_left = -460.0
+	sub.offset_right = 460.0
 	sub.offset_top = -30.0
 	sub.offset_bottom = -6.0
 

@@ -265,7 +265,7 @@ static func _build_hills(world: WorldBuilder, root: Node3D) -> void:
 			mb.add_quad(p_in0, p_top0, p_top1, p_in1, mat, Vector3.UP)
 			# внешний склон (чтобы с любого ракурса не было щелей)
 			mb.add_quad(p_top0, p_out0, p_out1, p_top1, mat, Vector3.UP)
-	mb.commit(hills_root, "KubanHills", false)
+	mb.commit(hills_root, "KubanHills", true)
 
 
 static func _build_overlays(world: WorldBuilder, root: Node3D) -> void:

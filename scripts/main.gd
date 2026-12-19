@@ -279,11 +279,8 @@ func _start_game() -> void:
 	await get_tree().process_frame
 	_spawn_animals()
 
-	_step_loading(0.955, "300 лёгких фоновых NPC на MultiMesh…")
+	_step_loading(0.955, "Готовим улицы и персонажей…")
 	await get_tree().process_frame
-	crowd = WorldCrowd.new()
-	add_child(crowd)
-	crowd.setup(world, WorldCrowd.TARGET_COUNT, 20261219)
 
 	_step_loading(0.97, "Звук станицы: ветер, птицы, река и шаги…")
 	await get_tree().process_frame
@@ -319,80 +316,68 @@ func _capture_mouse() -> void:
 
 func _collect_markers() -> void:
 	markers.clear()
-	var labels := {
-		854251642: "Пятёрочка", 96914106: "Аптека", 94158161: "Администрация", 854304519: "Кафе «Софора»",
+	var enterable_meta := {
+		854251642: ["Пятёрочка", Color(0.95, 0.55, 0.28), "store", "МАГАЗИН", "Продуктовый магазин — можно зайти внутрь.", true],
+		94158155:  ["Виктория", Color(0.95, 0.62, 0.28), "store", "МАГАЗИН", "Двухэтажный магазин на ул. Первомайской, 12. Вход открыт.", true],
+		366498787: ["Универмаг", Color(0.95, 0.58, 0.30), "store", "МАГАЗИН", "Универмаг на ул. Ленина. Можно зайти внутрь.", true],
+		96914106:  ["Аптека 36,6", Color(0.22, 0.82, 0.44), "pharmacy", "АПТЕКА", "Аптека в центре станицы. Вход открыт.", true],
+		93952179:  ["Аптека Апрель", Color(0.20, 0.84, 0.46), "pharmacy", "АПТЕКА", "Аптека на ул. Первомайской, 20. Можно зайти внутрь.", true],
+		94158161:  ["Администрация", Color(0.32, 0.58, 0.92), "admin", "ГОС. УЧРЕЖДЕНИЕ", "Сельский совет / Администрация Отрадной. Вход открыт.", true],
+		94158153:  ["Социальная защита", Color(0.36, 0.62, 0.92), "admin", "ГОС. УЧРЕЖДЕНИЕ", "Соцзащита на ул. Первомайской, 10. Вход открыт.", false],
+		854304519: ["Кафе «Софора»", Color(0.96, 0.68, 0.32), "cafe", "КАФЕ", "Уютное кафе в парке Японской софоры. Можно зайти внутрь.", true],
+		93952207:  ["Поликлиника", Color(0.92, 0.26, 0.26), "hospital", "МЕДИЦИНА", "Центральная поликлиника на ул. Фрунзе. Внутри регистратура и кабинеты врачей.", true],
+		292819806: ["Отрадненская ЦРБ", Color(0.94, 0.22, 0.22), "hospital", "МЕДИЦИНА", "Главный 4-этажный корпус районной больницы (ул. Первомайская, 6–2). Вход открыт.", true],
+		292819810: ["Стационар ЦРБ", Color(0.90, 0.32, 0.32), "hospital", "МЕДИЦИНА", "Корпус №2 больничного городка ЦРБ. Можно зайти внутрь.", false],
+		93952189:  ["Кинотеатр «Заря»", Color(0.84, 0.34, 0.58), "cinema", "КУЛЬТУРА", "Кинотеатр с красной крышей в центре парка. Внутри фойе, касса и зрительный зал.", true],
+		96914089:  ["РДК (Дом культуры)", Color(0.76, 0.44, 0.88), "rdk", "КУЛЬТУРА", "Районный дом культуры напротив парка. Внутри зал и сцена с кулисами.", true],
+		96914096:  ["Почта России", Color(0.24, 0.52, 0.94), "post", "СЕРВИС", "Отделение Почты России. Можно зайти внутрь.", true],
+		96914124:  ["Сбербанк", Color(0.18, 0.78, 0.40), "bank", "БАНК", "Отделение Сбербанка на ул. Комарова. Внутри банкоматы и стойка.", true],
+		96913960:  ["Школа искусств", Color(0.72, 0.46, 0.86), "school", "ОБРАЗОВАНИЕ", "Детская школа искусств. Внутри класс с пианино и партами.", false],
+		295177921: ["Музей", Color(0.88, 0.72, 0.38), "school", "КУЛЬТУРА", "Краеведческий музей станицы Отрадной (ул. Первомайская, 22).", true],
 	}
-	for id in labels.keys():
+	for id in enterable_meta.keys():
 		var bd: Dictionary = world.building_by_id.get(int(id), {})
 		if not bd.is_empty():
-			markers.append({"pos": Vector2(float(bd["cx"]), float(bd["cz"])), "label": labels[id], "color": Color(0.95, 0.55, 0.32), "major": true})
+			var meta: Array = enterable_meta[id]
+			markers.append({
+				"pos": Vector2(float(bd["cx"]), float(bd["cz"])),
+				"label": String(meta[0]), "color": meta[1], "icon": String(meta[2]),
+				"category": String(meta[3]), "desc": String(meta[4]), "major": bool(meta[5]),
+			})
 	if world.landmarks.has("square"):
 		var sq: Dictionary = world.landmarks["square"]
-		markers.append({"pos": Vector2(float(sq["x"]), float(sq["z"])), "label": "Площадь", "color": Color(1.0, 0.82, 0.35), "major": true})
+		markers.append({"pos": Vector2(float(sq["x"]), float(sq["z"])), "label": "Центральная площадь", "color": Color(1.0, 0.82, 0.35), "icon": "park", "category": "ДОСТОПРИМЕЧАТЕЛЬНОСТЬ", "desc": "Главная площадь станицы Отрадной. Станцуй здесь (B) для задания!", "major": true})
 	if world.landmarks.has("church"):
 		var ch: Dictionary = world.landmarks["church"]
-		markers.append({"pos": Vector2(float(ch["x"]), float(ch["z"])), "label": "Храм Рождества", "color": Color(0.98, 0.90, 0.60), "major": true})
-	# Реальные исторические и культурные объекты Отрадной из OSM
-	var seen_poi := {}
-	for poi in world.data.get("pois", []):
-		var pn := String(poi.get("name", ""))
-		if pn == "":
-			continue
-		var label_out := ""
-		var col := Color(0.76, 0.84, 0.94)
-		if pn.contains("Кинотеатр"):
-			label_out = "Кинотеатр «Заря»"
-			col = Color(0.92, 0.68, 0.98)
-		elif pn == "Музей":
-			label_out = "Музей"
-			col = Color(0.92, 0.82, 0.56)
-		elif pn == "РДК":
-			label_out = "РДК"
-			col = Color(0.82, 0.72, 0.96)
-		elif pn.contains("СОШ") and pn.contains("1"):
-			label_out = "Школа №1"
-			col = Color(0.56, 0.84, 0.92)
-		elif pn == "ЦРБ":
-			label_out = "ЦРБ"
-			col = Color(0.94, 0.52, 0.52)
-		if label_out != "" and not seen_poi.has(label_out):
-			seen_poi[label_out] = true
-			markers.append({"pos": Vector2(float(poi["x"]), float(poi["z"])), "label": label_out, "color": col, "major": false})
+		markers.append({"pos": Vector2(float(ch["x"]), float(ch["z"])), "label": "Храм Рождества (1866)", "color": Color(0.98, 0.86, 0.38), "icon": "church", "category": "ХРАМ", "desc": "Храм Рождества Пресвятой Богородицы, построен в 1866 году.", "major": true})
 	if world.landmarks.has("market"):
 		var mk: Dictionary = world.landmarks["market"]
-		markers.append({"pos": Vector2(float(mk["x"]), float(mk["z"])), "label": "Рынок", "color": Color(0.86, 0.55, 0.38), "major": true})
-	if world.landmarks.has("fountain"):
-		var ft: Dictionary = world.landmarks["fountain"]
-		markers.append({"pos": Vector2(float(ft["x"]), float(ft["z"])), "label": "Фонтан", "color": Color(0.45, 0.78, 0.96), "major": false})
-	if world.landmarks.has("stele"):
-		var st: Dictionary = world.landmarks["stele"]
-		markers.append({"pos": Vector2(float(st["x"]), float(st["z"])), "label": "Стела", "color": Color(0.60, 0.80, 0.95), "major": false})
+		markers.append({"pos": Vector2(float(mk["x"]), float(mk["z"])), "label": "Рынок", "color": Color(0.92, 0.56, 0.30), "icon": "store", "category": "ТОРГОВЛЯ", "desc": "Центральный рынок станицы Отрадной.", "major": true})
 	if world.landmarks.has("war_memorial"):
 		var wm: Dictionary = world.landmarks["war_memorial"]
-		markers.append({"pos": Vector2(float(wm["x"]), float(wm["z"])), "label": "Мемориал", "color": Color(0.92, 0.45, 0.40), "major": false})
+		markers.append({"pos": Vector2(float(wm["x"]), float(wm["z"])), "label": "Вечный огонь", "color": Color(0.96, 0.44, 0.28), "icon": "memorial", "category": "МЕМОРИАЛ", "desc": "Мемориальный комплекс и Вечный огонь в парке Японской софоры.", "major": true})
 	if world.landmarks.has("park_zone"):
 		var pz: Dictionary = world.landmarks["park_zone"]
-		var yg: Array = pz.get("yellow", [116.0, 304.0])
-		var gr: Array = pz.get("green", [132.75, 304.5])
-		markers.append({"pos": Vector2((float(yg[0]) + float(gr[0])) * 0.5, (float(yg[1]) + float(gr[1])) * 0.5), "label": "Детские площадки", "color": Color(0.55, 0.86, 0.50), "major": false})
-		var tr: Array = pz.get("tree", [19.0, 231.0])
-		markers.append({"pos": Vector2(float(tr[0]), float(tr[1])), "label": "Ёлка", "color": Color(1.0, 0.72, 0.35), "major": false})
-		for extra in [
-			[pz.get("tank", [166.5, 296.0]), "Танк-памятник", Color(0.80, 0.62, 0.40)],
-			[pz.get("flame", [148.0, 260.0]), "Вечный огонь", Color(0.96, 0.56, 0.42)],
-			[pz.get("rings", [142.0, 286.0]), "Кольца-качели", Color(0.60, 0.86, 0.60)],
-			[pz.get("stage", [62.7, 224.8]), "Эстрада в парке", Color(0.92, 0.80, 0.56)],
-			[pz.get("sports", [56.9, 310.7]), "Спортплощадка", Color(0.56, 0.82, 0.92)],
-			[pz.get("cafe", [-105.5, 354.3]), "Кафе «Софора»", Color(0.94, 0.72, 0.46)],
-		]:
-			var ep: Array = extra[0]
-			markers.append({"pos": Vector2(float(ep[0]), float(ep[1])), "label": String(extra[1]), "color": extra[2], "major": false})
-	# знаки «Отрадная»
-	for key in world.landmarks.keys():
-		var k:= String(key)
-		if k.begins_with("entrance_"):
-			var en: Dictionary = world.landmarks[k]
-			markers.append({"pos": Vector2(float(en["x"]), float(en["z"])), "label": "Отрадная", "color": Color(0.92, 0.88, 0.74), "major": false, "min_span": 700.0})
+		var tk: Array = pz.get("tank", [166.5, 296.0])
+		markers.append({"pos": Vector2(float(tk[0]), float(tk[1])), "label": "Танк-памятник", "color": Color(0.84, 0.62, 0.34), "icon": "memorial", "category": "ПАМЯТНИК", "desc": "Памятник-танк в восточной части парка.", "major": false})
+		var sp: Array = pz.get("sports", [56.9, 310.7])
+		markers.append({"pos": Vector2(float(sp[0]), float(sp[1])), "label": "Спортплощадка", "color": Color(0.40, 0.78, 0.94), "icon": "park", "category": "СПОРТ", "desc": "Спортивная площадка в центре парка.", "major": false})
+	# Секретная точка: улица Кизилова (поиск Дениса)
+	markers.append({
+		"pos": Vector2(-765.0, -1010.0),
+		"label": "ул. Кизилова (?)",
+		"color": Color(1.0, 0.84, 0.26),
+		"icon": "secret",
+		"category": "СЕКРЕТНОЕ МЕСТО",
+		"desc": "По слухам, на улице Кизилова гуляет Денис. Найди его, чтобы разблокировать секретного героя в меню!",
+		"major": true,
+	})
+	# Школа №1 из OSM
+	for poi in world.data.get("pois", []):
+		var pn := String(poi.get("name", ""))
+		if pn.contains("СОШ") and pn.contains("1"):
+			markers.append({"pos": Vector2(float(poi["x"]), float(poi["z"])), "label": "Школа №1", "color": Color(0.46, 0.82, 0.94), "icon": "school", "category": "ОБРАЗОВАНИЕ", "desc": "МБОУ СОШ №1 им. Колесника А.С.", "major": false})
+			break
 
 
 func _spawn_vehicles() -> void:
