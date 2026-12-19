@@ -10,6 +10,33 @@ const SIGN_NAMES := [
 	["Сельский совет", "СЕЛЬСКИЙ СОВЕТ"], ["Социальная защита", "СОЦЗАЩИТА"],
 ]
 
+## Точные переопределения фасадов, крыш и этажности по данным Google Street View (август 2013)
+## для улиц Красная (от 150/148 до Первомайской) и Первомайская (от Комарова до Фрунзе).
+const STREETVIEW_OVERRIDES := {
+	# --- ул. Красная ---
+	292732689: {"wall_h": 9.4, "roof_h": 0.4, "facade": "brick_red", "roof_mat": "flat", "roof_kind": "flat", "trim": "white"}, # 148–150 Красная (В): 3-эт. кирпичный дом
+	292732687: {"wall_h": 3.3, "facade": "brick_light", "roof_mat": "slate", "roof_kind": "gable", "trim": "cream"},              # 148–150 Красная (З): светлый дом
+	292732815: {"wall_h": 3.1, "facade": "concrete", "roof_mat": "metal_brown", "roof_kind": "gable", "trim": "white", "sign": "ОВОЩИ\nФРУКТЫ", "sign_bg": "orange"}, # 140–142 Красная (В): киоск «Овощи Фрукты»
+	292732766: {"wall_h": 3.4, "facade": "brick_red", "roof_mat": "slate", "roof_kind": "hip", "trim": "white"},                  # 121 Красная (З): 1-эт. красный кирпич
+	292732805: {"wall_h": 6.4, "roof_h": 1.6, "facade": "brick_red", "roof_mat": "slate", "roof_kind": "hip", "trim": "white"}, # 138 Красная (В): 2-эт. красный кирпич
+	292732723: {"wall_h": 3.4, "facade": "plaster_beige", "roof_mat": "slate", "roof_kind": "gable", "trim": "white"},          # 93–91 Красная (З): бежевый магазин
+	292819296: {"wall_h": 3.8, "roof_h": 1.4, "facade": "plaster_olive", "roof_mat": "metal_red", "roof_kind": "gable", "trim": "white"}, # 85–83 Красная (В): мятно-зелёный магазин
+	242536264: {"wall_h": 6.6, "roof_h": 1.2, "facade": "plaster_cream", "roof_mat": "flat", "roof_kind": "flat", "trim": "white"}, # 71 Красная (В): 2-эт. кремовый ТЦ
+	366498823: {"wall_h": 3.7, "facade": "plaster_beige", "roof_mat": "metal_red", "roof_kind": "hip", "trim": "white"},          # 90 Красная (ЮЗ): 1-эт. бежевый
+	96914142:  {"wall_h": 6.6, "roof_h": 0.4, "facade": "concrete", "roof_mat": "flat", "roof_kind": "flat", "trim": "white"},  # 90 Красная (В): 2-эт. серо-кремовый
+	96914211:  {"wall_h": 3.6, "facade": "plaster_lightblue", "roof_mat": "metal_brown", "roof_kind": "hip", "trim": "white"},  # 90 Красная (СЗ): бело-голубой
+	# --- ул. Первомайская ---
+	295177921: {"wall_h": 3.8, "facade": "plaster_cream", "roof_mat": "metal_brown", "roof_kind": "hip", "trim": "white", "blue_band": true}, # 22 Первомайская (СЗ): банк с синим поясом
+	96913956:  {"wall_h": 3.8, "facade": "plaster_white", "roof_mat": "slate", "roof_kind": "hip", "trim": "white"},          # 22 Первомайская (ЮЗ): белый кирпич
+	96913958:  {"wall_h": 6.4, "roof_h": 1.8, "facade": "plaster_white", "roof_mat": "slate", "roof_kind": "gable", "trim": "white", "blue_balcony": true}, # 3 Первомайская (Ю): 2-эт. белый с синими балконами
+	96911144:  {"wall_h": 6.8, "roof_h": 0.5, "facade": "plaster_beige", "roof_mat": "flat", "roof_kind": "flat", "trim": "white"}, # 20 Первомайская (С): 2-эт. ДК
+	93952179:  {"wall_h": 3.7, "facade": "plaster_olive", "roof_mat": "metal_green", "roof_kind": "hip", "trim": "white", "sign": "АПТЕКА\nАПРЕЛЬ", "sign_bg": "green"}, # 20 Первомайская (Ю): Аптека Апрель
+	96913934:  {"wall_h": 7.6, "roof_h": 0.4, "facade": "plaster_beige", "roof_mat": "flat", "roof_kind": "flat", "trim": "white"}, # 18 Первомайская (С): 2–3 эт. панельное
+	295177907: {"wall_h": 6.4, "roof_h": 1.6, "facade": "brick_red", "roof_mat": "metal_brown", "roof_kind": "hip", "trim": "white"}, # 16 Первомайская (С): 2-эт. красный кирпич
+	94158155:  {"wall_h": 6.6, "roof_h": 1.8, "facade": "plaster_cream", "roof_mat": "metal_red", "roof_kind": "hip", "trim": "white", "blue_band": true}, # 12 Первомайская (С): 2-эт. кремовый с синей полосой
+	94158153:  {"wall_h": 6.4, "roof_h": 1.6, "facade": "brick_light", "roof_mat": "slate", "roof_kind": "hip", "trim": "white"}, # 10 Первомайская (С): Соцзащита
+}
+
 
 static func build(world: WorldBuilder) -> void:
 	_init_window_units(world)
@@ -34,8 +61,16 @@ static func build(world: WorldBuilder) -> void:
 			bodies[key] = {"shapes": []}
 		var mb: MeshBatch = batches[key]
 		_generate_building(world, mb, bd, key, sign_requests)
-		# коллизия
-		var col_h: float = float(bd["wall_h"]) + float(bd["roof_h"]) * 0.55
+		# коллизия (учитываем переопределённую высоту из Street View)
+		var col_wh: float = float(bd["wall_h"])
+		var col_rh: float = float(bd["roof_h"])
+		if STREETVIEW_OVERRIDES.has(id):
+			var ov_c: Dictionary = STREETVIEW_OVERRIDES[id]
+			if ov_c.has("wall_h"):
+				col_wh = float(ov_c["wall_h"])
+			if ov_c.has("roof_h"):
+				col_rh = float(ov_c["roof_h"])
+		var col_h: float = col_wh + col_rh * 0.55
 		bodies[key]["shapes"].append({
 			"center": Vector3(x, col_h * 0.5, z),
 			"size": Vector3(float(bd["w"]) + 0.08, col_h, float(bd["d"]) + 0.08),
@@ -165,6 +200,21 @@ static func _generate_building(world: WorldBuilder, mb: MeshBatch, bd: Dictionar
 		wall_mat = world.facade_mats["wood"]
 		roof_mat = world.roof_mats["metal_brown"]
 		trim_mat = world.trim_mats["white"]
+	# Переопределения по реальным улицам из Google Street View
+	var sv_ov: Dictionary = STREETVIEW_OVERRIDES.get(id, {})
+	if not sv_ov.is_empty():
+		if sv_ov.has("wall_h"):
+			wall_h = float(sv_ov["wall_h"])
+		if sv_ov.has("roof_h"):
+			roof_h = float(sv_ov["roof_h"])
+		if sv_ov.has("facade"):
+			wall_mat = world.facade_mats.get(String(sv_ov["facade"]), wall_mat)
+		if sv_ov.has("roof_mat"):
+			roof_mat = world.roof_mats.get(String(sv_ov["roof_mat"]), roof_mat)
+		if sv_ov.has("roof_kind"):
+			roof_kind = String(sv_ov["roof_kind"])
+		if sv_ov.has("trim"):
+			trim_mat = world.trim_mats.get(String(sv_ov["trim"]), trim_mat)
 	# --- стены по реальному контуру ---
 	for i in pts.size():
 		var p1: Array = pts[i]
@@ -203,6 +253,31 @@ static func _generate_building(world: WorldBuilder, mb: MeshBatch, bd: Dictionar
 	# --- дверь, окна, вывеска ---
 	var door_off := _add_door(world, mb, bd, basis, center)
 	_plan_windows(world, bd, basis, center, chunk_key, door_off)
+	if not sv_ov.is_empty():
+		if bool(sv_ov.get("blue_band", false)):
+			var blue_band_mat: Material = MatLib.flat_material(Color(0.12, 0.36, 0.72), 0.52)
+			var band_y := minf(3.35, wall_h * 0.52)
+			mb.add_box_basis(center + basis * Vector3(0, band_y, -d * 0.5 - 0.08), Vector3(w + 0.24, 0.34, 0.22), basis, blue_band_mat)
+			mb.add_box_basis(center + basis * Vector3(0, band_y, d * 0.5 + 0.08), Vector3(w + 0.24, 0.34, 0.22), basis, blue_band_mat)
+			mb.add_box_basis(center + basis * Vector3(-w * 0.5 - 0.08, band_y, 0), Vector3(0.22, 0.34, d + 0.24), basis, blue_band_mat)
+			mb.add_box_basis(center + basis * Vector3(w * 0.5 + 0.08, band_y, 0), Vector3(0.22, 0.34, d + 0.24), basis, blue_band_mat)
+		if bool(sv_ov.get("blue_balcony", false)):
+			var bal_mat: Material = MatLib.flat_material(Color(0.16, 0.42, 0.74), 0.55)
+			for bi in [-1.0, 0.0, 1.0]:
+				var bx := float(bi) * minf(w * 0.28, 7.5)
+				mb.add_box_basis(center + basis * Vector3(bx, 3.85, -d * 0.5 - 0.55), Vector3(3.0, 1.05, 1.1), basis, bal_mat)
+		if sv_ov.has("sign"):
+			var sbg := Color(0.10, 0.44, 0.22) if String(sv_ov.get("sign_bg", "")) == "green" else Color(0.82, 0.36, 0.12)
+			var out_s := _front_out_local(front)
+			var sign_pos := center + basis * (out_s * ((d * 0.5 if front in ["nz", "pz"] else w * 0.5) + 0.16) + Vector3(0, minf(wall_h - 0.45, 3.15), 0))
+			mb.add_box_basis(sign_pos, Vector3(3.2, 0.85, 0.12), basis * Basis(Vector3.UP, 0.0 if front in ["nz", "pz"] else PI * 0.5), MatLib.flat_material(sbg, 0.5))
+			var coords_s := String(chunk_key).split("_")
+			sign_requests.append({
+				"parent": world.get_chunk(int(coords_s[0]), int(coords_s[1])),
+				"pos": sign_pos + basis * (out_s * 0.10),
+				"rot_y": rot_y + (PI if front == "nz" else (0.0 if front == "pz" else (PI * 0.5 if front == "px" else -PI * 0.5))),
+				"text": String(sv_ov["sign"]), "font_size": 76, "pixel_size": 0.0042, "color": Color(1.0, 0.98, 0.90),
+			})
 	if kind in ["public", "retail", "school", "hospital", "apartments"]:
 		_maybe_add_sign(world, mb, bd, basis, center, chunk_key, sign_requests)
 	# --- крыша ---
