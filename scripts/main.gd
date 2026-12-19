@@ -100,7 +100,7 @@ func _build_loading_ui() -> void:
 	loading_overlay.add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
-	bg.color = Color(0.045, 0.062, 0.07, 1.0)
+	bg.color = UiTheme.BG_DEEP
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(bg)
@@ -108,34 +108,36 @@ func _build_loading_ui() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(center)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 14)
-	v.custom_minimum_size = Vector2(620, 0)
+	v.add_theme_constant_override("separation", 12)
+	v.custom_minimum_size = Vector2(560, 0)
 	center.add_child(v)
 	loading_title = Label.new()
 	loading_title.text = "ОТРАДНАЯ — ЦЕНТР"
 	loading_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	loading_title.add_theme_font_size_override("font_size", 36)
-	loading_title.add_theme_color_override("font_color", Color(0.99, 0.94, 0.80))
+	loading_title.add_theme_font_size_override("font_size", 32)
+	loading_title.add_theme_color_override("font_color", UiTheme.TEXT_MAIN)
 	v.add_child(loading_title)
 	var sub := Label.new()
-	sub.text = "Собираем станицу по данным OpenStreetMap: рельеф, Уруп, дороги, дома, интерьеры, храм, рынок, парк и улицы…"
+	sub.text = "ЗАГРУЗКА СТАНИЦЫ · КРАСНОДАРСКИЙ КРАЙ"
+	loading_title.add_theme_constant_override("line_spacing", 2)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sub.add_theme_font_size_override("font_size", 14)
-	sub.add_theme_color_override("font_color", Color(0.74, 0.80, 0.82))
+	sub.add_theme_font_size_override("font_size", 11)
+	sub.add_theme_color_override("font_color", UiTheme.GOLD)
 	v.add_child(sub)
 	loading_bar = ProgressBar.new()
-	loading_bar.custom_minimum_size = Vector2(620, 26)
+	loading_bar.custom_minimum_size = Vector2(560, 8)
 	loading_bar.min_value = 0.0
 	loading_bar.max_value = 100.0
 	loading_bar.value = 0.0
-	loading_bar.show_percentage = true
+	loading_bar.show_percentage = false
+	loading_bar.add_theme_stylebox_override("background", UiTheme.box(UiTheme.BG_CARD, UiTheme.BORDER_SUBTLE, 1, 4, 0, 0))
+	loading_bar.add_theme_stylebox_override("fill", UiTheme.box(UiTheme.GOLD, UiTheme.GOLD_BRIGHT, 0, 4, 0, 0))
 	v.add_child(loading_bar)
 	loading_label = Label.new()
 	loading_label.text = "Подготовка…"
 	loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	loading_label.add_theme_font_size_override("font_size", 15)
-	loading_label.add_theme_color_override("font_color", Color(0.96, 0.88, 0.62))
+	loading_label.add_theme_font_size_override("font_size", 13)
+	loading_label.add_theme_color_override("font_color", UiTheme.TEXT_SOFT)
 	v.add_child(loading_label)
 
 

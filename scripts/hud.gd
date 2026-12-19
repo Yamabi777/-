@@ -225,13 +225,7 @@ func setup(bounds: Dictionary, markers: Array, capture_mouse_cb: Callable = Call
 
 
 func _style(bg: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = Color(0.86, 0.80, 0.62, 0.45)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(10)
-	sb.set_content_margin_all(10)
-	return sb
+	return UiTheme.box(bg, UiTheme.BORDER_SUBTLE, 1, 8, 12, 9)
 
 
 func _panel(bg: Color) -> PanelContainer:
@@ -309,50 +303,55 @@ func _build_pause() -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pause_overlay.add_child(dim)
-	var panel := _panel(Color(0.07, 0.09, 0.10, 0.95))
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.BG_PANEL, UiTheme.BORDER_GOLD, 1, 10, 24, 20))
 	pause_overlay.add_child(panel)
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.offset_left = -270.0
 	panel.offset_right = 270.0
-	panel.offset_top = -190.0
-	panel.offset_bottom = 190.0
+	panel.offset_top = -205.0
+	panel.offset_bottom = 205.0
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	panel.add_child(v)
-	var t := _label("ПАУЗА", 30, Color(0.99, 0.94, 0.80))
+	var t := _label("ПАУЗА", 26, UiTheme.TEXT_MAIN)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var loc := _label("Отрадная, Краснодарский край · по данным OpenStreetMap", 13, Color(0.78, 0.82, 0.84))
+	var loc := _label("Отрадная, Краснодарский край · OpenStreetMap", 12, UiTheme.GOLD)
 	loc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(loc)
-	var body := _label("WASD — движение, Shift — бег, Space — прыжок\nЛКМ — удар кулаком (три удара в комбо: джеб, кросс, хук)\nQ, ПКМ или 1–9 — эмоции и радиальное меню\nE — двери домов, F — сесть в авто / выйти\nВ машине: W/S — газ и тормоз, A/D — руль, Space — ручник, C — камера, H — сигнал, L — фары\nR — дождь, T — скорость времени, M — карта\nПо сети (Radmin VPN): хост жмёт «Создать игру» в меню выбора героя, остальные вводят его IP (26.x.x.x) и жмут «Подключиться»\nВ машине 4 места: водитель и 3 пассажира, F — сесть/выйти, у пассажира C — камера", 13, Color(0.92, 0.90, 0.84))
+	var div := ColorRect.new()
+	div.custom_minimum_size = Vector2(0, 1)
+	div.color = UiTheme.BORDER_SUBTLE
+	v.add_child(div)
+	var body := _label("WASD — движение · Shift — бег · Space — прыжок\nЛКМ — удар кулаком (джеб, кросс, хук)\nQ / ПКМ — эмоции · B — меню танцев (9 шт.)\nE — двери и качели · F — авто (4 места) · C — камера\nH — сигнал · L — фары · R — дождь · T — время · M — карта", 12, UiTheme.TEXT_SOFT)
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(body)
 	var spacer := Control.new()
 	spacer.custom_minimum_size = Vector2(0, 6)
 	v.add_child(spacer)
 	var resume := Button.new()
-	resume.text = "Продолжить"
+	resume.text = "ПРОДОЛЖИТЬ"
 	resume.custom_minimum_size = Vector2(260, 42)
 	resume.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	resume.add_theme_font_size_override("font_size", 17)
+	UiTheme.style_primary_btn(resume, 14, 6)
 	resume.pressed.connect(func(): resume_requested.emit())
 	v.add_child(resume)
 	var settings_btn := Button.new()
-	settings_btn.text = "⚙ Настройки (графика и звук)"
+	settings_btn.text = "НАСТРОЙКИ"
 	settings_btn.custom_minimum_size = Vector2(260, 38)
 	settings_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	settings_btn.add_theme_font_size_override("font_size", 15)
+	UiTheme.style_secondary_btn(settings_btn, 13, 6)
 	settings_btn.pressed.connect(func():
 		if settings_panel != null:
 			settings_panel.open_panel()
 	)
 	v.add_child(settings_btn)
 	var quit_btn := Button.new()
-	quit_btn.text = "Выход из игры"
+	quit_btn.text = "ВЫХОД ИЗ ИГРЫ"
 	quit_btn.custom_minimum_size = Vector2(260, 38)
 	quit_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	quit_btn.add_theme_font_size_override("font_size", 15)
+	UiTheme.style_danger_btn(quit_btn, 13, 6)
 	quit_btn.pressed.connect(func(): exit_requested.emit())
 	v.add_child(quit_btn)
 

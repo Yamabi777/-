@@ -58,14 +58,8 @@ func _ready() -> void:
 	_build_ui()
 
 
-func _style(bg: Color, border: Color, bw: int = 1, radius: int = 12, pad: int = 16) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(bw)
-	sb.set_corner_radius_all(radius)
-	sb.set_content_margin_all(pad)
-	return sb
+func _style(bg: Color, border: Color, bw: int = 1, radius: int = 10, pad: int = 14) -> StyleBoxFlat:
+	return UiTheme.box(bg, border, bw, radius, pad, pad)
 
 
 func _build_ui() -> void:
@@ -81,8 +75,9 @@ func _build_ui() -> void:
 	add_child(center)
 
 	_panel = PanelContainer.new()
-	_panel.custom_minimum_size = Vector2(680, 510)
-	_panel.add_theme_stylebox_override("panel", _style(Color(0.055, 0.072, 0.088, 0.98), Color(0.90, 0.75, 0.40, 0.85), 2, 14, 18))
+	_panel.custom_minimum_size = Vector2(720, 580)
+	_panel.theme = UiTheme.build_tabs_theme()
+	_panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.BG_PANEL, UiTheme.BORDER_GOLD, 1, 10, 22, 18))
 	center.add_child(_panel)
 
 	var root := VBoxContainer.new()
@@ -95,12 +90,13 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "НАСТРОЙКИ"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 24)
-	title.add_theme_color_override("font_color", Color(1.0, 0.92, 0.68))
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", UiTheme.TEXT_MAIN)
 	head.add_child(title)
 	var close_x := Button.new()
 	close_x.text = "✕"
 	close_x.custom_minimum_size = Vector2(36, 34)
+	UiTheme.style_secondary_btn(close_x, 14, 6, 8, 4)
 	close_x.pressed.connect(close_panel)
 	head.add_child(close_x)
 
@@ -119,8 +115,9 @@ func _build_ui() -> void:
 	root.add_child(foot)
 
 	var reset_btn := Button.new()
-	reset_btn.text = "Сбросить по умолчанию"
-	reset_btn.custom_minimum_size = Vector2(190, 38)
+	reset_btn.text = "Сбросить"
+	reset_btn.custom_minimum_size = Vector2(140, 38)
+	UiTheme.style_secondary_btn(reset_btn, 13, 6, 14, 8)
 	reset_btn.pressed.connect(_on_reset)
 	foot.add_child(reset_btn)
 
@@ -129,11 +126,9 @@ func _build_ui() -> void:
 	foot.add_child(spacer)
 
 	var done_btn := Button.new()
-	done_btn.text = "Готово и сохранить"
-	done_btn.custom_minimum_size = Vector2(190, 38)
-	done_btn.add_theme_color_override("font_color", Color(0.10, 0.08, 0.04))
-	done_btn.add_theme_stylebox_override("normal", _style(Color(0.90, 0.76, 0.40), Color(1.0, 0.92, 0.66), 1, 8, 8))
-	done_btn.add_theme_stylebox_override("hover", _style(Color(0.96, 0.84, 0.48), Color(1.0, 0.96, 0.76), 1, 8, 8))
+	done_btn.text = "СОХРАНИТЬ"
+	done_btn.custom_minimum_size = Vector2(170, 38)
+	UiTheme.style_primary_btn(done_btn, 13, 6)
 	done_btn.pressed.connect(close_panel)
 	foot.add_child(done_btn)
 

@@ -41,14 +41,8 @@ func is_modal_open() -> bool:
 	return is_open
 
 
-func _style(bg: Color, border: Color, bw: int = 1, radius: int = 10, pad: int = 12) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(bw)
-	sb.set_corner_radius_all(radius)
-	sb.set_content_margin_all(pad)
-	return sb
+func _style(bg: Color, border: Color, bw: int = 1, radius: int = 8, pad: int = 12) -> StyleBoxFlat:
+	return UiTheme.box(bg, border, bw, radius, pad, pad)
 
 
 func _build_ui() -> void:
@@ -82,7 +76,7 @@ func _build_ui() -> void:
 
 	_panel = PanelContainer.new()
 	_panel.custom_minimum_size = Vector2(780, 0)
-	_panel.add_theme_stylebox_override("panel", _style(Color(0.055, 0.072, 0.088, 0.96), Color(0.92, 0.76, 0.40, 0.85), 2, 16, 20))
+	_panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.BG_PANEL, UiTheme.BORDER_GOLD, 1, 10, 22, 18))
 	center.add_child(_panel)
 
 	var root := VBoxContainer.new()
@@ -139,7 +133,7 @@ func _build_ui() -> void:
 		var did: String = String(item["id"])
 		var accent: Color = item["accent"]
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(236, 108)
+		btn.custom_minimum_size = Vector2(240, 124)
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.pressed.connect(_choose.bind(did))

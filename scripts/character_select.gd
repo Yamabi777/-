@@ -50,13 +50,7 @@ func _ready() -> void:
 
 
 func _style(bg: Color, border: Color, bw: int = 1, radius: int = 8) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(bw)
-	sb.set_corner_radius_all(radius)
-	sb.set_content_margin_all(10)
-	return sb
+	return UiTheme.box(bg, border, bw, radius, 12, 10)
 
 
 func _build_ui() -> void:
@@ -70,62 +64,71 @@ func _build_ui() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var bg := ColorRect.new()
-	bg.color = Color(0.045, 0.062, 0.07, 1.0)
+	bg.color = UiTheme.BG_DEEP
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(bg)
 
-	# декоративные полосы фона
+	# строгие тонкие линии сверху и снизу
 	var stripe := ColorRect.new()
-	stripe.color = Color(0.10, 0.14, 0.15, 1.0)
+	stripe.color = UiTheme.BORDER_GOLD_SOFT
 	stripe.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	stripe.offset_bottom = 5.0
+	stripe.offset_bottom = 2.0
 	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(stripe)
 	var stripe2 := ColorRect.new()
-	stripe2.color = Color(0.72, 0.58, 0.30, 0.9)
+	stripe2.color = UiTheme.BORDER_SUBTLE
 	stripe2.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	stripe2.offset_top = -4.0
+	stripe2.offset_top = -1.0
 	stripe2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(stripe2)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 34)
-	margin.add_theme_constant_override("margin_right", 34)
-	margin.add_theme_constant_override("margin_top", 20)
-	margin.add_theme_constant_override("margin_bottom", 16)
+	margin.add_theme_constant_override("margin_left", 40)
+	margin.add_theme_constant_override("margin_right", 40)
+	margin.add_theme_constant_override("margin_top", 24)
+	margin.add_theme_constant_override("margin_bottom", 20)
 	root.add_child(margin)
 	var main := VBoxContainer.new()
-	main.add_theme_constant_override("separation", 8)
+	main.add_theme_constant_override("separation", 14)
 	margin.add_child(main)
 
-	# --- заголовок ---
+	# --- шапка ---
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 16)
 	main.add_child(head)
+	var title_box := VBoxContainer.new()
+	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_box.add_theme_constant_override("separation", 1)
+	head.add_child(title_box)
 	var title := Label.new()
 	title.text = "ОТРАДНАЯ — ЦЕНТР"
-	title.add_theme_font_size_override("font_size", 40)
-	title.add_theme_color_override("font_color", Color(0.99, 0.94, 0.80))
-	head.add_child(title)
+	title.add_theme_font_size_override("font_size", 32)
+	title.add_theme_color_override("font_color", UiTheme.TEXT_MAIN)
+	title_box.add_child(title)
 	var sub := Label.new()
-	sub.text = "3D-прогулка по станице · Краснодарский край · река Уруп и предгорья Кавказа"
-	sub.add_theme_font_size_override("font_size", 15)
-	sub.add_theme_color_override("font_color", Color(0.72, 0.78, 0.80))
-	sub.size_flags_vertical = Control.SIZE_SHRINK_END
-	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(sub)
+	sub.text = "СТАНИЦА ОТРАДНАЯ · КРАСНОДАРСКИЙ КРАЙ · РЕКА УРУП"
+	sub.add_theme_font_size_override("font_size", 11)
+	sub.add_theme_color_override("font_color", UiTheme.GOLD)
+	title_box.add_child(sub)
 
-	var settings_btn := _net_btn("⚙ Настройки")
-	settings_btn.custom_minimum_size = Vector2(142, 38)
-	settings_btn.add_theme_font_size_override("font_size", 14)
+	var settings_btn := Button.new()
+	settings_btn.text = "НАСТРОЙКИ"
+	settings_btn.custom_minimum_size = Vector2(138, 36)
+	settings_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	UiTheme.style_secondary_btn(settings_btn, 12, 6, 16, 6)
 	settings_btn.pressed.connect(func():
 		Sfx.play_ui(self, "ui_click", -10.0, 1.0)
 		if settings_panel != null:
 			settings_panel.open_panel()
 	)
 	head.add_child(settings_btn)
+
+	var divider := ColorRect.new()
+	divider.custom_minimum_size = Vector2(0, 1)
+	divider.color = UiTheme.BORDER_SUBTLE
+	main.add_child(divider)
 
 	# --- тело ---
 	var body := HBoxContainer.new()
@@ -139,9 +142,9 @@ func _build_ui() -> void:
 	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(left)
 	var pick := Label.new()
-	pick.text = "ВЫБЕРИТЕ ГЕРОЯ"
-	pick.add_theme_font_size_override("font_size", 15)
-	pick.add_theme_color_override("font_color", Color(0.88, 0.80, 0.58))
+	pick.text = "ПЕРСОНАЖ"
+	pick.add_theme_font_size_override("font_size", 11)
+	pick.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
 	left.add_child(pick)
 	for hid in HEROES:
 		var path := "res://resources/characters/%s.tres" % hid
@@ -151,43 +154,38 @@ func _build_ui() -> void:
 		var b := Button.new()
 		b.text = d.display_name
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(0, 34)
-		b.add_theme_font_size_override("font_size", 18)
-		b.add_theme_color_override("font_color", Color(0.95, 0.92, 0.84))
-		b.add_theme_color_override("font_hover_color", Color(1.0, 0.94, 0.78))
-		b.add_theme_color_override("font_pressed_color", Color(1.0, 0.90, 0.60))
+		b.custom_minimum_size = Vector2(0, 38)
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 16)
+		b.add_theme_color_override("font_color", UiTheme.TEXT_MAIN)
+		b.add_theme_color_override("font_hover_color", UiTheme.GOLD_BRIGHT)
+		b.add_theme_color_override("font_pressed_color", UiTheme.GOLD)
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		b.pressed.connect(_on_hero_pressed.bind(hid))
 		left.add_child(b)
 		hero_buttons[hid] = b
 
 	var desc_panel := PanelContainer.new()
-	desc_panel.add_theme_stylebox_override("panel", _style(Color(0.065, 0.085, 0.095, 0.92), Color(0.55, 0.50, 0.38, 0.6), 1, 10))
+	desc_panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.BG_PANEL, UiTheme.BORDER_SUBTLE, 1, 8, 14, 12))
 	desc_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.add_child(desc_panel)
 	description_lbl = Label.new()
 	description_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	description_lbl.add_theme_font_size_override("font_size", 15)
-	description_lbl.add_theme_color_override("font_color", Color(0.90, 0.89, 0.84))
+	description_lbl.add_theme_font_size_override("font_size", 13)
+	description_lbl.add_theme_color_override("font_color", UiTheme.TEXT_SOFT)
 	desc_panel.add_child(description_lbl)
 
 	start_btn = Button.new()
 	start_btn.text = "НАЧАТЬ ПРОГУЛКУ"
-	start_btn.custom_minimum_size = Vector2(0, 54)
-	start_btn.add_theme_font_size_override("font_size", 22)
-	start_btn.add_theme_color_override("font_color", Color(0.10, 0.08, 0.04))
-	start_btn.add_theme_color_override("font_hover_color", Color(0.06, 0.05, 0.02))
-	start_btn.add_theme_color_override("font_pressed_color", Color(0.10, 0.08, 0.04))
-	start_btn.add_theme_stylebox_override("normal", _style(Color(0.88, 0.74, 0.42), Color(1.0, 0.90, 0.62), 1, 10))
-	start_btn.add_theme_stylebox_override("hover", _style(Color(0.96, 0.83, 0.50), Color(1.0, 0.95, 0.74), 2, 10))
-	start_btn.add_theme_stylebox_override("pressed", _style(Color(0.78, 0.64, 0.34), Color(1.0, 0.90, 0.62), 2, 10))
-	start_btn.add_theme_stylebox_override("focus", _style(Color(0.88, 0.74, 0.42), Color(1.0, 0.95, 0.74), 2, 10))
+	start_btn.custom_minimum_size = Vector2(0, 50)
+	UiTheme.style_primary_btn(start_btn, 18, 8)
 	start_btn.pressed.connect(_on_start_pressed)
 	left.add_child(start_btn)
 
 	var foot := Label.new()
-	foot.text = "Пешком и на авто · 7 героев · Q — эмоции · B — крутые танцы (9 шт.) · 12 зданий с интерьерами · сеть Radmin VPN до 8 игроков"
-	foot.add_theme_font_size_override("font_size", 12)
-	foot.add_theme_color_override("font_color", Color(0.68, 0.72, 0.72))
+	foot.text = "WASD — движение · B — танцы · Q — эмоции · F — авто · M — карта · Radmin VPN до 8 игроков"
+	foot.add_theme_font_size_override("font_size", 11)
+	foot.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
 	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	left.add_child(foot)
 
@@ -247,48 +245,40 @@ func _build_ui() -> void:
 func _net_btn(text: String) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(0, 30)
-	b.add_theme_font_size_override("font_size", 13)
-	b.add_theme_color_override("font_color", Color(0.95, 0.92, 0.84))
-	b.add_theme_color_override("font_hover_color", Color(1.0, 0.94, 0.78))
-	b.add_theme_color_override("font_pressed_color", Color(1.0, 0.90, 0.60))
-	b.add_theme_color_override("font_disabled_color", Color(0.55, 0.56, 0.55))
-	b.add_theme_stylebox_override("normal", _style(Color(0.10, 0.13, 0.15, 0.96), Color(0.50, 0.46, 0.36, 0.75), 1, 7))
-	b.add_theme_stylebox_override("hover", _style(Color(0.15, 0.18, 0.20, 0.98), Color(1.0, 0.84, 0.46), 1, 7))
-	b.add_theme_stylebox_override("pressed", _style(Color(0.09, 0.11, 0.13, 0.98), Color(1.0, 0.84, 0.46), 1, 7))
-	b.add_theme_stylebox_override("disabled", _style(Color(0.08, 0.09, 0.10, 0.9), Color(0.32, 0.32, 0.30, 0.6), 1, 7))
-	b.add_theme_stylebox_override("focus", _style(Color(0.10, 0.13, 0.15, 0.96), Color(1.0, 0.84, 0.46), 1, 7))
+	b.custom_minimum_size = Vector2(0, 32)
+	b.focus_mode = Control.FOCUS_NONE
+	UiTheme.style_secondary_btn(b, 12, 6, 12, 5)
 	return b
 
 
 func _build_net_panel(parent: VBoxContainer) -> void:
 	var panel := PanelContainer.new()
 	panel.name = "NetPanel"
-	panel.add_theme_stylebox_override("panel", _style(Color(0.055, 0.075, 0.085, 0.94), Color(0.42, 0.52, 0.64, 0.7), 1, 10))
+	panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.BG_PANEL, UiTheme.BORDER_SUBTLE, 1, 8, 14, 12))
 	parent.add_child(panel)
 	var nv := VBoxContainer.new()
-	nv.add_theme_constant_override("separation", 5)
+	nv.add_theme_constant_override("separation", 6)
 	panel.add_child(nv)
 	var head := Label.new()
-	head.text = "СЕТЬ · Radmin VPN / LAN (до 8 игроков, в машине — 4 места)"
-	head.add_theme_font_size_override("font_size", 12)
-	head.add_theme_color_override("font_color", Color(0.88, 0.80, 0.58))
+	head.text = "СЕТЬ · RADMIN VPN / LAN · ДО 8 ИГРОКОВ"
+	head.add_theme_font_size_override("font_size", 11)
+	head.add_theme_color_override("font_color", UiTheme.GOLD)
 	nv.add_child(head)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	nv.add_child(row)
-	net_host_btn = _net_btn("Создать игру")
+	net_host_btn = _net_btn("Создать")
 	net_host_btn.tooltip_text = "Вы становитесь хостом: друзья в Radmin VPN подключаются к вашему IP"
 	net_host_btn.pressed.connect(_on_net_host_pressed)
 	row.add_child(net_host_btn)
 	net_ip_edit = LineEdit.new()
 	net_ip_edit.placeholder_text = "IP хоста 26.x.x.x"
 	net_ip_edit.text = String(GameSettings.get_val("last_ip"))
-	net_ip_edit.custom_minimum_size = Vector2(140, 30)
+	net_ip_edit.custom_minimum_size = Vector2(140, 32)
 	net_ip_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	net_ip_edit.add_theme_font_size_override("font_size", 12)
+	UiTheme.style_line_edit(net_ip_edit, 12)
 	row.add_child(net_ip_edit)
-	net_join_btn = _net_btn("Подключиться")
+	net_join_btn = _net_btn("Войти")
 	net_join_btn.pressed.connect(_on_net_join_pressed)
 	row.add_child(net_join_btn)
 	net_copy_btn = _net_btn("Копировать IP")
@@ -299,8 +289,11 @@ func _build_net_panel(parent: VBoxContainer) -> void:
 		copy_ip_requested.emit()
 	)
 	row.add_child(net_copy_btn)
-	net_leave_btn = _net_btn("Выйти")
+	net_leave_btn = Button.new()
+	net_leave_btn.text = "Выйти"
+	net_leave_btn.custom_minimum_size = Vector2(0, 32)
 	net_leave_btn.visible = false
+	UiTheme.style_danger_btn(net_leave_btn, 12, 6)
 	net_leave_btn.pressed.connect(_on_net_leave_pressed)
 	row.add_child(net_leave_btn)
 	net_status_lbl = Label.new()
@@ -446,11 +439,14 @@ func _select(id: String) -> void:
 		if b == null:
 			continue
 		var sel := String(hid) == id
-		b.add_theme_stylebox_override("normal", _style(Color(0.21, 0.19, 0.13, 0.96) if sel else Color(0.075, 0.095, 0.105, 0.92), Color(1.0, 0.82, 0.38) if sel else Color(0.48, 0.45, 0.36, 0.7), 2 if sel else 1, 8))
-		b.add_theme_stylebox_override("hover", _style(Color(0.24, 0.22, 0.15, 0.98), Color(1.0, 0.86, 0.46), 2, 8))
-		b.add_theme_stylebox_override("pressed", _style(Color(0.18, 0.16, 0.11, 0.98), Color(1.0, 0.86, 0.46), 2, 8))
-		b.add_theme_stylebox_override("focus", _style(Color(0.21, 0.19, 0.13, 0.96) if sel else Color(0.075, 0.095, 0.105, 0.92), Color(1.0, 0.82, 0.38) if sel else Color(0.48, 0.45, 0.36, 0.7), 2 if sel else 1, 8))
-		b.text = ("›  " if sel else "    ") + b.text.trim_prefix("›  ")
+		var n_box := UiTheme.box_accent_left(UiTheme.BG_CARD_ACTIVE if sel else UiTheme.BG_CARD, UiTheme.GOLD if sel else UiTheme.BORDER_SUBTLE, 4 if sel else 1, UiTheme.BORDER_GOLD if sel else UiTheme.BORDER_SUBTLE, 6, 14, 6)
+		var h_box := UiTheme.box_accent_left(UiTheme.BG_CARD_HOVER, UiTheme.GOLD_BRIGHT if sel else UiTheme.BORDER_GOLD_SOFT, 4 if sel else 2, UiTheme.BORDER_GOLD, 6, 14, 6)
+		b.add_theme_stylebox_override("normal", n_box)
+		b.add_theme_stylebox_override("hover", h_box)
+		b.add_theme_stylebox_override("pressed", h_box)
+		b.add_theme_stylebox_override("focus", n_box)
+		b.add_theme_color_override("font_color", UiTheme.GOLD_BRIGHT if sel else UiTheme.TEXT_MAIN)
+		b.text = b.text.trim_prefix("›  ").trim_prefix("    ")
 	if description_lbl != null:
 		description_lbl.text = str(DESCRIPTIONS.get(id, ""))
 	_rebuild_preview()
