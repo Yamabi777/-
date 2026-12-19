@@ -464,9 +464,53 @@ static func _blocked(grids: Dictionary, which: String, x: float, z: float) -> bo
 	return grids[which][j * int(grids["nx"]) + i] != 0
 
 
+const PARK_CLEAR_RECTS := [
+	# объекты парковой зоны (см. WorldParkZone): [x0, z0, x1, z1]
+	[156.0, 288.0, 177.5, 304.5],
+	[135.0, 249.0, 161.0, 271.0],
+	[132.5, 278.5, 151.5, 293.5],
+	[52.0, 218.5, 73.5, 231.0],
+	[47.5, 303.5, 66.5, 318.0],
+	[-46.5, 300.0, -35.0, 311.8],
+	[-35.5, 265.2, -24.5, 273.2],
+	[-28.0, 291.0, -13.5, 298.5],
+	[101.0, 286.0, 144.0, 314.0],
+	[8.0, 220.0, 30.0, 242.0],
+]
+
+
 static func _in_park_clearing(x: float, z: float) -> bool:
-	# поляна ёлки в центре парка (см. WorldParkZone.TREE_C): деревья и кусты здесь не ставятся
-	return x > 8.0 and x < 30.0 and z > 220.0 and z < 242.0
+	# поляна ёлки, площадки, памятники и аллеи парка Японской софоры: деревья и кусты здесь не ставятся
+	for r in PARK_CLEAR_RECTS:
+		if x > float(r[0]) and x < float(r[2]) and z > float(r[1]) and z < float(r[3]):
+			return true
+	return _in_park_alley(x, z)
+
+
+static func _in_park_alley(x: float, z: float) -> bool:
+	var rx := x - WorldParkZone.PARK_TL.x
+	var rz := z - WorldParkZone.PARK_TL.y
+	var u := rx * WorldParkZone.PARK_U.x + rz * WorldParkZone.PARK_U.y
+	var v := rx * WorldParkZone.PARK_V.x + rz * WorldParkZone.PARK_V.y
+	for al in WorldParkZone.ALLEYS:
+		var hw := float(al["hw"]) + 1.1
+		var pts: Array = al["pts"]
+		for i in range(pts.size() - 1):
+			var a: Array = pts[i]
+			var b: Array = pts[i + 1]
+			var au := float(a[0])
+			var av := float(a[1])
+			var du := float(b[0]) - au
+			var dv := float(b[1]) - av
+			var l2 := du * du + dv * dv
+			if l2 < 0.0001:
+				continue
+			var t := clampf(((u - au) * du + (v - av) * dv) / l2, 0.0, 1.0)
+			var ddx := u - (au + du * t)
+			var ddz := v - (av + dv * t)
+			if ddx * ddx + ddz * ddz <= hw * hw:
+				return true
+	return false
 
 
 static func _in_cleared_zone(x: float, z: float) -> bool:
@@ -476,9 +520,7 @@ static func _in_cleared_zone(x: float, z: float) -> bool:
 		return true
 	if x > -899.0 and x < -830.0 and z > 428.0 and z < 526.0:
 		return true
-	if x > 101.0 and x < 143.0 and z > 286.0 and z < 313.0:
-		return true
-	if x > 8.0 and x < 30.0 and z > 220.0 and z < 242.0:
+	if _in_park_clearing(x, z):
 		return true
 	for fld in WorldGround.FIELD_RECTS:
 		var rr: Array = fld["rect"]
@@ -488,7 +530,7 @@ static func _in_cleared_zone(x: float, z: float) -> bool:
 
 
 static func _near_landmark(x: float, z: float, dist: float) -> bool:
-	for p in [[-169.54, 299.32], [176.7, 295.38], [113.14, 226.76], [-154.46, 203.43], [-188.0, 314.5], [-222.0, 307.0]]:
+	for p in [[-169.54, 299.32], [176.7, 295.38], [113.14, 226.76], [-154.46, 203.43], [-188.0, 314.5], [-222.0, 307.0], [166.5, 296.0], [148.0, 260.0], [142.0, 286.0], [62.7, 224.8], [56.9, 310.7], [-29.9, 269.2], [-40.7, 305.9], [-20.9, 294.8], [0.95, 265.8]]:
 		if Vector2(x - float(p[0]), z - float(p[1])).length() < dist:
 			return true
 	return false

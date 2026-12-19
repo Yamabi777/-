@@ -312,16 +312,8 @@ static func _build_park_memorials(world: WorldBuilder) -> void:
 	var granite: Material = MatLib.flat_material(Color(0.30, 0.30, 0.32), 0.42, 0.05)
 	var granite_light: Material = MatLib.flat_material(Color(0.48, 0.47, 0.44), 0.55, 0.03)
 	var gold: Material = MatLib.flat_material(Color(0.82, 0.62, 0.22), 0.30, 0.86)
-	# --- Воинский мемориал (восточная часть парка) ---
-	var wp := _find_poi_by_tag(world, "memorial", "war_memorial", Vector2(176.7, 295.4))
-	# второй военный мемориал может иметь ту же координату — берём из poi-списка по порядку
-	var war_pts: Array = []
-	for p in world.data["pois"]:
-		if String(p["tags"].get("memorial", "")) == "war_memorial":
-			war_pts.append(Vector2(float(p["x"]), float(p["z"])))
-	if war_pts.is_empty():
-		war_pts = [Vector2(176.7, 295.4), Vector2(113.1, 226.8)]
-	var w0: Vector2 = war_pts[0]
+	# --- Вечный огонь (фото 15): чуть выше танка-памятника (фото 16, WorldParkZone) ---
+	var w0: Vector2 = WorldParkZone.FLAME_C
 	WorldGround.add_polygon_flat(mb, [[w0.x - 11.5, w0.y - 9.5], [w0.x + 11.5, w0.y - 9.5], [w0.x + 11.5, w0.y + 8.5], [w0.x - 11.5, w0.y + 8.5]], 0.052, world.extra_mats["paving"])
 	# ступенчатое основание мемориала (как на фото 5)
 	mb.add_box(Vector3(w0.x, 0.20, w0.y), Vector3(21.0, 0.40, 4.6), granite_light)
@@ -405,15 +397,14 @@ static func _build_park_memorials(world: WorldBuilder) -> void:
 	lbl_fire.position = Vector3(w0.x, 0.29, w0.y - 2.92)
 	lbl_fire.rotation.y = PI
 	root.add_child(lbl_fire)
-	# вторая мемориальная плита
-	if war_pts.size() > 1:
-		var w1: Vector2 = war_pts[1]
-		WorldGround.add_polygon_flat(mb, [[w1.x - 6.0, w1.y - 5.5], [w1.x + 6.0, w1.y - 5.5], [w1.x + 6.0, w1.y + 5.5], [w1.x - 6.0, w1.y + 5.5]], 0.052, world.extra_mats["paving"])
-		mb.add_box(Vector3(w1.x, 0.45, w1.y), Vector3(4.6, 0.9, 2.0), granite)
-		mb.add_box(Vector3(w1.x, 1.9, w1.y + 0.35), Vector3(3.4, 2.2, 0.55), granite_light)
-		mb.add_box(Vector3(w1.x, 2.0, w1.y + 0.02), Vector3(2.2, 1.25, 0.08), gold)
+	# вторая мемориальная плита (в глубине парка, у OSM-точки 113.1, 226.8)
+	var w1 := Vector2(113.1, 226.8)
+	WorldGround.add_polygon_flat(mb, [[w1.x - 6.0, w1.y - 5.5], [w1.x + 6.0, w1.y - 5.5], [w1.x + 6.0, w1.y + 5.5], [w1.x - 6.0, w1.y + 5.5]], 0.052, world.extra_mats["paving"])
+	mb.add_box(Vector3(w1.x, 0.45, w1.y), Vector3(4.6, 0.9, 2.0), granite)
+	mb.add_box(Vector3(w1.x, 1.9, w1.y + 0.35), Vector3(3.4, 2.2, 0.55), granite_light)
+	mb.add_box(Vector3(w1.x, 2.0, w1.y + 0.02), Vector3(2.2, 1.25, 0.08), gold)
 	# парковые скамейки и урны
-	for bp in [[Vector3(80, 0, 250), -1.2], [Vector3(40, 0, 300), 0.4], [Vector3(-30, 0, 310), -0.8], [Vector3(140, 0, 330), 2.4], [Vector3(70, 0, 190), 0.5], [Vector3(-80, 0, 240), 1.2], [Vector3(150, 0, 250), -1.8]]:
+	for bp in [[Vector3(80, 0, 250), -1.2], [Vector3(40, 0, 300), 0.4], [Vector3(-55, 0, 300), -0.8], [Vector3(140, 0, 330), 2.4], [Vector3(70, 0, 190), 0.5], [Vector3(-80, 0, 240), 1.2], [Vector3(174, 0, 260), -1.8]]:
 		if world.is_clear_of_buildings(bp[0].x, bp[0].z, 1.6):
 			_add_bench(world, mb, bp[0], bp[1])
 	_add_bin(world, mb, Vector3(82.0, 0.0, 252.0))
@@ -521,6 +512,14 @@ static func _build_stele(world: WorldBuilder) -> void:
 	mb.add_box(Vector3(sp.x, 2.35, sp.y), Vector3(2.25, 3.0, 0.85), granite)
 	mb.add_box(Vector3(sp.x, 4.02, sp.y), Vector3(1.75, 0.36, 0.80), granite)
 	mb.add_box(Vector3(sp.x, 4.26, sp.y), Vector3(0.95, 0.22, 0.70), granite)
+	# красная звезда на вершине обелиска (как на фото 17)
+	var star_red: Material = MatLib.flat_material(Color(0.70, 0.09, 0.07), 0.42, 0.20, Color(1.0, 0.16, 0.10), 0.35)
+	for k in 5:
+		var sa := float(k) * TAU / 5.0 + PI * 0.5
+		var sd := Vector3(cos(sa), sin(sa), 0.0)
+		mb.add_beam(Vector3(sp.x, 5.15, sp.y) - sd * 0.05, Vector3(sp.x, 5.15, sp.y) + sd * 0.48, 0.13, 0.07, star_red)
+	mb.add_prism(Vector2(sp.x, sp.y), Vector2(0.09, 0.09), 4.37, 4.9, 8, granite, 0.85, 0.0, true, true)
+	mb.add_sphere_low(Vector3(sp.x, 5.15, sp.y), Vector3(0.12, 0.12, 0.09), 5, 10, gold)
 	# золотая табличка на восточной стороне (лицом к парку)
 	mb.add_box(Vector3(sp.x + 1.14, 2.55, sp.y), Vector3(0.06, 1.55, 1.55), gold)
 	var lbl := Label3D.new()

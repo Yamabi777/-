@@ -1,9 +1,18 @@
 class_name WorldParkZone
 extends RefCounted
-## Парковая зона по фото 1–8: кольца-качели (можно сесть), жёлтая и зелёная детские площадки рядом,
-## общая площадка по фото 6 и 8, ёлка в центре парка и крытая эстрада с белой крышей на площади.
+## Парк Японской софоры по фото 1–18: кинотеатр с красной крышей остаётся в центре (OSM),
+## по парку расставлены объекты с фотографий — эстрада, жёлтая и зелёная детские площадки,
+## спортивная площадка, кольца-качели (можно сесть), навес с аркой, ротонда, детский паровозик,
+## аллеи с лавочками и фонарями, кафе «Софора» в юго-западном углу, танк-памятник у Пионерской
+## (фото 16) и Вечный огонь чуть выше него (фото 15).
 
-const RINGS_C := Vector2(111.0, 292.0)
+## Локальная система координат парка: начало — угол Первомайской и Красной,
+## U — вправо по Первомайской (к Пионерской), V — вниз к улице Ленина.
+const PARK_TL := Vector2(-164.45, 200.46)
+const PARK_U := Vector2(0.9710, -0.2392)
+const PARK_V := Vector2(0.2609, 0.9654)
+
+const RINGS_C := Vector2(142.0, 286.0)
 const RINGS_W := 16.0
 const RINGS_D := 8.0
 const YELLOW_C := Vector2(116.0, 304.0)
@@ -16,47 +25,124 @@ const TREE_C := Vector2(19.0, 231.0)
 const PAVILION_C := Vector2(-150.0, 327.5)
 const PAVILION_W := 16.0
 const PAVILION_D := 8.0
-const CLEAR_RECTS := [[101.0, 286.0, 143.0, 313.0], [8.0, 220.0, 30.0, 242.0]]
+const STAGE_C := Vector2(62.7, 224.8)
+const STAGE_W := 12.0
+const STAGE_D := 8.0
+const SPORTS_C := Vector2(56.9, 310.7)
+const SPORTS_W := 15.0
+const SPORTS_D := 11.0
+const ROTUNDA_C := Vector2(-40.7, 305.9)
+const CANOPY_C := Vector2(-29.9, 269.2)
+const TRAIN_C := Vector2(-20.9, 294.8)
+const CAFE_C := Vector2(-105.5, 354.3)
+const TANK_C := Vector2(166.5, 296.0)
+const FLAME_C := Vector2(148.0, 260.0)
+const CINEMA_C := Vector2(0.95, 265.8)
+
+## Аллеи парка в координатах (u, v): главная западная к кинотеатру, ветка к ротонде,
+## к кафе, восточная к танку и ответвление к спортплощадке.
+const ALLEYS := [
+	{"pts": [[3.0, 106.0], [129.0, 106.0]], "hw": 2.5},
+	{"pts": [[92.0, 106.0], [92.0, 133.0]], "hw": 1.8},
+	{"pts": [[20.0, 106.0], [20.0, 162.0]], "hw": 2.1},
+	{"pts": [[161.0, 106.0], [204.0, 113.0], [236.0, 128.0], [262.0, 148.0], [284.0, 166.0], [292.0, 172.0]], "hw": 2.3},
+	{"pts": [[204.0, 113.0], [196.0, 140.0], [188.0, 158.0]], "hw": 1.9},
+]
+
+
+static func puv(u: float, v: float) -> Vector2:
+	return PARK_TL + PARK_U * u + PARK_V * v
+
+
+static func park_basis() -> Basis:
+	var ux := Vector3(PARK_U.x, 0.0, PARK_U.y).normalized()
+	return Basis(ux, Vector3.UP, ux.cross(Vector3.UP))
 
 
 static func build(world: WorldBuilder) -> void:
 	var m := _make_mats(world)
-	# ---------- восточная часть парка: кольца и две площадки ----------
+	# ---------- восточная часть парка: кольца, две детские площадки и танк-памятник ----------
 	var east_root := Node3D.new()
 	east_root.name = "ParkZoneEast"
 	world.get_chunk_at(GREEN_C.x, GREEN_C.y).add_child(east_root)
 	var emk := MeshBatch.new()
 	var ebody := StaticBody3D.new()
-	ebody.name = "ParkZoneColliders"
+	ebody.name = "ParkZoneEastColliders"
 	ebody.collision_layer = 1
 	ebody.collision_mask = 0
 	east_root.add_child(ebody)
 	_build_rings_area(world, east_root, emk, ebody, m)
 	_build_yellow_yard(world, emk, ebody, m)
 	_build_green_yard(world, emk, ebody, m)
+	_build_tank_monument(world, emk, ebody, m)
 	emk.commit(east_root, "ParkZoneEastGeometry", true)
-	# ---------- центральная площадь: крытая эстрада; ёлка — в центре парка (TREE_C) ----------
+
+	# ---------- центр парка: ёлка, эстрада у кинотеатра, спортплощадка и аллеи ----------
+	var mid_root := Node3D.new()
+	mid_root.name = "ParkZoneCentre"
+	world.get_chunk_at(STAGE_C.x, STAGE_C.y).add_child(mid_root)
+	var mmk := MeshBatch.new()
+	var mbody := StaticBody3D.new()
+	mbody.name = "ParkZoneCentreColliders"
+	mbody.collision_layer = 1
+	mbody.collision_mask = 0
+	mid_root.add_child(mbody)
+	_build_new_year_tree(world, mid_root, mmk, mbody, m)
+	_build_pavilion(world, mmk, mbody, m, STAGE_C.x, STAGE_C.y, STAGE_W, STAGE_D)
+	_build_sports_ground(world, mmk, mbody, m)
+	_build_alleys(world, mmk, mbody, m)
+	mmk.commit(mid_root, "ParkZoneCentreGeometry", true)
+
+	# ---------- западная часть: навес с аркой, ротонда, паровозик и кафе «Софора» ----------
+	var west_root := Node3D.new()
+	west_root.name = "ParkZoneWest"
+	world.get_chunk_at(CANOPY_C.x, CANOPY_C.y).add_child(west_root)
+	var wmk := MeshBatch.new()
+	var wbody := StaticBody3D.new()
+	wbody.name = "ParkZoneWestColliders"
+	wbody.collision_layer = 1
+	wbody.collision_mask = 0
+	west_root.add_child(wbody)
+	_build_arch_canopy(world, wmk, wbody, m)
+	_build_rotunda(world, wmk, wbody, m)
+	_build_kids_train(world, wmk, wbody, m)
+	_build_cafe_decor(world, wmk, wbody, m)
+	wmk.commit(west_root, "ParkZoneWestGeometry", true)
+
+	# ---------- крытая эстрада на центральной площади (вне парка) ----------
 	var sq_root := Node3D.new()
 	sq_root.name = "ParkZoneSquare"
-	world.get_chunk_at(TREE_C.x, TREE_C.y).add_child(sq_root)
+	world.get_chunk_at(PAVILION_C.x, PAVILION_C.y).add_child(sq_root)
 	var smk := MeshBatch.new()
 	var sbody := StaticBody3D.new()
 	sbody.name = "ParkZoneSquareColliders"
 	sbody.collision_layer = 1
 	sbody.collision_mask = 0
 	sq_root.add_child(sbody)
-	_build_new_year_tree(world, sq_root, smk, sbody, m)
 	_build_pavilion(world, smk, sbody, m)
 	smk.commit(sq_root, "ParkZoneSquareGeometry", true)
+
 	world.landmarks["park_zone"] = {
 		"rings": [RINGS_C.x, RINGS_C.y],
 		"yellow": [YELLOW_C.x, YELLOW_C.y],
 		"green": [GREEN_C.x, GREEN_C.y],
 		"tree": [TREE_C.x, TREE_C.y],
 		"pavilion": [PAVILION_C.x, PAVILION_C.y],
+		"stage": [STAGE_C.x, STAGE_C.y],
+		"tank": [TANK_C.x, TANK_C.y],
+		"flame": [FLAME_C.x, FLAME_C.y],
+		"cafe": [CAFE_C.x, CAFE_C.y],
+		"sports": [SPORTS_C.x, SPORTS_C.y],
+		"rotunda": [ROTUNDA_C.x, ROTUNDA_C.y],
+		"canopy": [CANOPY_C.x, CANOPY_C.y],
+		"train": [TRAIN_C.x, TRAIN_C.y],
+		"cinema": [CINEMA_C.x, CINEMA_C.y],
 		"blocks": [
-			[RINGS_C.x, RINGS_C.y, 5.6], [YELLOW_C.x, YELLOW_C.y, 7.8], [GREEN_C.x, GREEN_C.y, 8.4],
+			[RINGS_C.x, RINGS_C.y, 6.2], [YELLOW_C.x, YELLOW_C.y, 8.2], [GREEN_C.x, GREEN_C.y, 8.8],
 			[TREE_C.x, TREE_C.y, 4.6], [PAVILION_C.x - 4.5, PAVILION_C.y + 0.5, 6.4], [PAVILION_C.x + 4.5, PAVILION_C.y + 0.5, 6.4],
+			[TANK_C.x, TANK_C.y, 8.6], [STAGE_C.x, STAGE_C.y, 7.2], [SPORTS_C.x, SPORTS_C.y, 8.6],
+			[ROTUNDA_C.x, ROTUNDA_C.y, 3.9], [CANOPY_C.x, CANOPY_C.y, 4.0], [TRAIN_C.x, TRAIN_C.y, 5.8],
+			[FLAME_C.x, FLAME_C.y, 10.5],
 		],
 	}
 
@@ -87,6 +173,15 @@ static func _make_mats(world: WorldBuilder) -> Dictionary:
 		"glow": MatLib.flat_material(Color(1.0, 0.86, 0.52), 0.40, 0.0, Color(1.0, 0.80, 0.40), 2.8),
 		"glow_red": MatLib.flat_material(Color(1.0, 0.38, 0.28), 0.40, 0.0, Color(1.0, 0.26, 0.16), 1.8),
 		"steel": world.extra_mats["metal_dark"],
+		"olive": MatLib.flat_material(Color(0.24, 0.30, 0.17), 0.72, 0.15),
+		"olive_dk": MatLib.flat_material(Color(0.16, 0.20, 0.12), 0.78, 0.10),
+		"track": MatLib.flat_material(Color(0.055, 0.055, 0.06), 0.82, 0.12),
+		"marble": MatLib.flat_material(Color(0.075, 0.078, 0.085), 0.28, 0.20),
+		"dark": MatLib.flat_material(Color(0.10, 0.11, 0.11), 0.7, 0.1),
+		"glow_green": MatLib.flat_material(Color(0.50, 1.0, 0.58), 0.35, 0.0, Color(0.35, 1.0, 0.48), 2.4),
+		"glow_white": MatLib.flat_material(Color(0.98, 0.95, 0.86), 0.35, 0.0, Color(1.0, 0.92, 0.72), 2.6),
+		"blue_lt": MatLib.flat_material(Color(0.30, 0.55, 0.85), 0.45, 0.15),
+		"wood_dk": MatLib.flat_material(Color(0.30, 0.20, 0.12), 0.85, 0.0),
 		"paving": world.extra_mats["paving"],
 		"paving_red": world.extra_mats["paving_red"],
 		"concrete": world.extra_mats["concrete"],
@@ -293,18 +388,17 @@ static func _build_new_year_tree(world: WorldBuilder, root: Node3D, mb: MeshBatc
 
 # ==================== КРЫТАЯ ЭСТРАДА (фото 1) ====================
 
-static func _build_pavilion(world: WorldBuilder, mb: MeshBatch, body: StaticBody3D, m: Dictionary) -> void:
-	var cx := PAVILION_C.x
-	var cz := PAVILION_C.y
-	var hw := PAVILION_W * 0.5
-	var hd := PAVILION_D * 0.5
+static func _build_pavilion(world: WorldBuilder, mb: MeshBatch, body: StaticBody3D, m: Dictionary, cx: float = PAVILION_C.x, cz: float = PAVILION_C.y, w: float = PAVILION_W, d: float = PAVILION_D) -> void:
+	var hw := w * 0.5
+	var hd := d * 0.5
 	var deck_top := 0.52
 	# основание и деревянный настил
-	mb.add_box(Vector3(cx, 0.14, cz), Vector3(PAVILION_W + 0.3, 0.28, PAVILION_D + 0.3), m["concrete"])
-	mb.add_box(Vector3(cx, deck_top * 0.5, cz), Vector3(PAVILION_W, deck_top, PAVILION_D), m["wood"])
-	for k in 9:
-		mb.add_box(Vector3(cx - hw + 1.0 + float(k) * 1.75, deck_top + 0.007, cz), Vector3(0.03, 0.012, PAVILION_D - 0.1), m["wood_lt"])
-	_col_box(body, Vector3(cx, deck_top * 0.5, cz), Vector3(PAVILION_W, deck_top, PAVILION_D))
+	mb.add_box(Vector3(cx, 0.14, cz), Vector3(w + 0.3, 0.28, d + 0.3), m["concrete"])
+	mb.add_box(Vector3(cx, deck_top * 0.5, cz), Vector3(w, deck_top, d), m["wood"])
+	var planks := maxi(5, int(w / 1.75))
+	for k in planks + 1:
+		mb.add_box(Vector3(cx - hw + 1.0 + float(k) * ((w - 2.0) / float(planks)), deck_top + 0.007, cz), Vector3(0.03, 0.012, d - 0.1), m["wood_lt"])
+	_col_box(body, Vector3(cx, deck_top * 0.5, cz), Vector3(w, deck_top, d))
 	# ступени с северной стороны (вход)
 	for k in 2:
 		var sy := 0.16 + float(k) * 0.17
@@ -345,8 +439,8 @@ static func _build_pavilion(world: WorldBuilder, mb: MeshBatch, body: StaticBody
 		var rb := Basis(Vector3.RIGHT, sgn * slope_ang)
 		var mid_y := (ridge_y + eave_y) * 0.5 + 0.06
 		var mid_z := cz + sgn * run * 0.5
-		mb.add_box_basis(Vector3(cx, mid_y, mid_z), Vector3(PAVILION_W + 1.7, 0.10, slope_len), rb, m["white"])
-		mb.add_box(Vector3(cx, eave_y - 0.02, cz + sgn * run), Vector3(PAVILION_W + 1.74, 0.16, 0.10), m["white"])
+		mb.add_box_basis(Vector3(cx, mid_y, mid_z), Vector3(w + 1.7, 0.10, slope_len), rb, m["white"])
+		mb.add_box(Vector3(cx, eave_y - 0.02, cz + sgn * run), Vector3(w + 1.74, 0.16, 0.10), m["white"])
 		for sx in [-1.0, 1.0]:
 			var gx := cx + float(sx) * (hw + 0.85)
 			var a := Vector3(gx, eave_y, cz - run)
@@ -355,7 +449,7 @@ static func _build_pavilion(world: WorldBuilder, mb: MeshBatch, body: StaticBody
 			var nrm := Vector3(float(sx), 0.0, 0.0)
 			mb.add_triangle(a, c2, b, m["white"], nrm)
 			mb.add_triangle(a, b, c2, m["white"], -nrm)
-	mb.add_box(Vector3(cx, ridge_y + 0.10, cz), Vector3(PAVILION_W + 1.8, 0.10, 0.24), m["white"])
+	mb.add_box(Vector3(cx, ridge_y + 0.10, cz), Vector3(w + 1.8, 0.10, 0.24), m["white"])
 	# ограждение по краям настила (тёмно-бордовое, с Х-перевязью, как на фото 1)
 	var rail_mat: Material = m["red_dk"]
 	var rh := 0.98
@@ -628,3 +722,386 @@ static func _col_box(body: StaticBody3D, center: Vector3, size: Vector3, yaw: fl
 	if yaw != 0.0:
 		cs.rotation.y = yaw
 	body.add_child(cs)
+
+
+# ==================== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ОРИЕНТАЦИИ ПО ПАРКУ ====================
+
+static func _park_yaw() -> float:
+	return atan2(-PARK_U.y, PARK_U.x)
+
+
+static func _pbox(mb: MeshBatch, pb: Basis, c: Vector3, x: float, y: float, z: float, sx: float, sy: float, sz: float, mat: Material) -> void:
+	mb.add_box_basis(c + pb * Vector3(x, y, z), Vector3(sx, sy, sz), pb, mat)
+
+
+static func _pbeam(mb: MeshBatch, pb: Basis, c: Vector3, a: Vector3, b: Vector3, w: float, d: float, mat: Material) -> void:
+	mb.add_beam(c + pb * a, c + pb * b, w, d, mat)
+
+
+static func _pquad(mb: MeshBatch, pb: Basis, c: Vector3, x0: float, z0: float, x1: float, z1: float, y: float, mat: Material) -> void:
+	var a := c + pb * Vector3(x0, y, z0)
+	var b := c + pb * Vector3(x1, y, z0)
+	var c2 := c + pb * Vector3(x1, y, z1)
+	var d := c + pb * Vector3(x0, y, z1)
+	mb.add_quad_double(a, b, c2, d, mat, Vector3.UP)
+
+
+static func _bench_facing(world: WorldBuilder, mb: MeshBatch, pos: Vector3, facing: Vector2, color: Color = Color(0.36, 0.25, 0.15)) -> void:
+	WorldLandmarks._add_bench(world, mb, pos, atan2(facing.x, facing.y), color)
+
+
+# ==================== ТАНК-ПАМЯТНИК (фото 16) ====================
+
+static func _build_tank_monument(world: WorldBuilder, mb: MeshBatch, body: StaticBody3D, m: Dictionary) -> void:
+	var pb := park_basis()
+	var pyaw := _park_yaw()
+	var c := Vector3(TANK_C.x, 0.0, TANK_C.y)
+	# площадка в цветную плитку: бордюр красно-жёлтый, поле зелёно-тёмное в клетку
+	var cols := 15
+	var rows := 10
+	for i in cols:
+		for k in rows:
+			var x0 := -7.5 + float(i)
+			var z0 := -5.0 + float(k)
+			var border := i == 0 or i == cols - 1 or k == 0 or k == rows - 1
+			var mat: Material
+			if border:
+				mat = m["red"] if (i + k) % 2 == 0 else m["yellow"]
+			elif k == 4 or k == 5:
+				mat = m["concrete"] if (i + k) % 2 == 0 else m["paving"]
+			else:
+				mat = m["green_f"] if (i + k) % 2 == 0 else m["dark"]
+			_pquad(mb, pb, c, x0, z0, x0 + 1.0, z0 + 1.0, 0.05, mat)
+	# бетонный постамент в два уровня
+	_pbox(mb, pb, c, 0.0, 0.28, 0.0, 5.9, 0.46, 3.5, m["concrete"])
+	_pbox(mb, pb, c, 0.0, 0.78, 0.0, 5.2, 0.52, 2.9, m["white"])
+	_col_box(body, c + pb * Vector3(0.0, 0.52, 0.0), Vector3(5.9, 1.04, 3.5), pyaw)
+	# ---------- бронированная машина (МТ-ЛБ) на постаменте ----------
+	var y0 := 1.04
+	for sz in [-1.0, 1.0]:
+		var sgn := float(sz)
+		var zt := sgn * 1.24
+		_pbox(mb, pb, c, 0.0, y0 + 0.36, zt, 5.8, 0.62, 0.46, m["track"])
+		_pbox(mb, pb, c, 0.0, y0 + 0.72, zt, 5.5, 0.10, 0.50, m["olive_dk"])
+		for wi in 6:
+			var wx := -2.25 + float(wi) * 0.90
+			mb.add_sphere_low(c + pb * Vector3(wx, y0 + 0.32, zt), Vector3(0.29, 0.29, 0.29), 6, 10, m["olive"])
+	# корпус: нижняя часть, надгусеничные полки, скошенный нос, корма
+	_pbox(mb, pb, c, 0.0, y0 + 0.86, 0.0, 5.3, 0.50, 2.46, m["olive"])
+	_pbox(mb, pb, c, -0.35, y0 + 1.26, 0.0, 4.3, 0.34, 2.30, m["olive"])
+	_pbox(mb, pb, c, -2.45, y0 + 1.04, 0.0, 0.72, 0.36, 2.30, m["olive_dk"])
+	_pbox(mb, pb, c, -2.76, y0 + 0.84, 0.0, 0.36, 0.26, 2.20, m["olive_dk"])
+	_pbox(mb, pb, c, 2.08, y0 + 1.20, 0.0, 0.55, 0.28, 2.20, m["olive_dk"])
+	# рубка с пулемётом
+	_pbox(mb, pb, c, -0.55, y0 + 1.62, 0.0, 1.15, 0.42, 1.05, m["olive"])
+	_pbox(mb, pb, c, -0.55, y0 + 1.85, 0.0, 0.86, 0.10, 0.80, m["olive_dk"])
+	mb.add_sphere_low(c + pb * Vector3(-0.55, y0 + 1.90, 0.0), Vector3(0.34, 0.12, 0.34), 5, 10, m["olive_dk"])
+	_pbeam(mb, pb, c, Vector3(-0.95, y0 + 1.98, 0.0), Vector3(-2.15, y0 + 2.04, 0.0), 0.055, 0.055, m["dark"])
+	_pbox(mb, pb, c, 0.95, y0 + 1.28, 0.30, 0.70, 0.05, 0.70, m["olive_dk"])
+	# фары
+	for sz2 in [-1.0, 1.0]:
+		mb.add_sphere_low(c + pb * Vector3(-2.95, y0 + 1.12, float(sz2) * 0.86), Vector3(0.10, 0.10, 0.10), 5, 8, m["white"])
+	_col_box(body, c + pb * Vector3(0.0, y0 + 1.05, 0.0), Vector3(6.0, 2.1, 3.0), pyaw)
+	# чёрная мраморная плита с надписью слева от постамента
+	_pbox(mb, pb, c, -4.3, 0.16, 1.85, 1.9, 0.32, 2.7, m["concrete"])
+	_pbox(mb, pb, c, -4.3, 1.20, 1.85, 0.16, 1.76, 2.2, m["marble"])
+	_col_box(body, c + pb * Vector3(-4.3, 0.9, 1.85), Vector3(0.5, 1.8, 2.4), pyaw)
+	var lbl := Label3D.new()
+	lbl.text = "ВОИНАМ-ЗЕМЛЯКАМ,\nПОГИБШИМ В БОЯХ\nЗА РОДИНУ\n1941–1945"
+	lbl.font_size = 48
+	lbl.pixel_size = 0.0030
+	lbl.modulate = Color(0.92, 0.76, 0.36)
+	lbl.outline_size = 0
+	lbl.line_spacing = -8.0
+	lbl.shaded = false
+	lbl.double_sided = true
+	var fdir: Vector3 = pb * Vector3(-1.0, 0.0, 0.0)
+	lbl.position = c + pb * Vector3(-4.41, 1.24, 1.85)
+	lbl.rotation.y = atan2(fdir.x, fdir.z)
+	world.get_chunk_at(TANK_C.x, TANK_C.y).add_child(lbl)
+	# венки и цветы у подножия
+	var wreath_mat: Material = MatLib.flat_material(Color(0.12, 0.28, 0.14), 0.85)
+	for k in 3:
+		var wz := -0.9 + float(k) * 0.9
+		mb.add_sphere_low(c + pb * Vector3(-2.35, 0.62, wz), Vector3(0.42, 0.42, 0.16), 6, 10, wreath_mat)
+		mb.add_sphere_low(c + pb * Vector3(-2.42, 0.66, wz), Vector3(0.13, 0.13, 0.08), 5, 8, m["red"] if k % 2 == 0 else m["gold"])
+	# лавочки и фонари
+	var back_yaw := atan2((pb * Vector3(0.0, 0.0, -1.0)).x, (pb * Vector3(0.0, 0.0, -1.0)).z)
+	for sx in [-1.7, 1.7]:
+		WorldLandmarks._add_bench(world, mb, c + pb * Vector3(float(sx), 0.0, 4.35), back_yaw, Color(0.36, 0.26, 0.15))
+	for lp in [[-6.7, 4.1], [6.7, 4.1]]:
+		var pw := c + pb * Vector3(float(lp[0]), 0.0, float(lp[1]))
+		var off := pb * Vector3(float(lp[0]) * 0.5, 0.0, 2.0)
+		world.street_lights_positions.append({"x": pw.x, "z": pw.z, "height": 5.0, "arm_yaw": atan2(-off.z, -off.x), "kind": "park"})
+
+
+# ==================== АЛЛЕИ ПАРКА (фото 7) ====================
+
+static func _build_alleys(world: WorldBuilder, mb: MeshBatch, body: StaticBody3D, m: Dictionary) -> void:
+	for al in ALLEYS:
+		var pts: Array = al["pts"]
+		var hw := float(al["hw"])
+		for i in range(pts.size() - 1):
+			var a: Array = pts[i]
+			var b: Array = pts[i + 1]
+			var au := float(a[0])
+			var av := float(a[1])
+			var bu := float(b[0])
+			var bv := float(b[1])
+			var du := bu - au
+			var dv := bv - av
+			var L := sqrt(du * du + dv * dv)
+			if L < 0.2:
+				continue
+			var nu := -dv / L * hw
+			var nv := du / L * hw
+			var segs := maxi(1, int(round(L / 8.0)))
+			for k in segs:
+				var t0 := float(k) / float(segs)
+				var t1 := float(k + 1) / float(segs)
+				var u0 := lerpf(au, bu, t0)
+				var v0 := lerpf(av, bv, t0)
+				var u1 := lerpf(au, bu, t1)
+				var v1 := lerpf(av, bv, t1)
+				var p00 := puv(u0 + nu, v0 + nv)
+				var p10 := puv(u0 - nu, v0 - nv)
+				var p11 := puv(u1 - nu, v1 - nv)
+				var p01 := puv(u1 + nu, v1 + nv)
+				mb.add_quad_double(Vector3(p00.x, 0.046, p00.y), Vector3(p01.x, 0.046, p01.y), Vector3(p11.x, 0.046, p11.y), Vector3(p10.x, 0.046, p10.y), m["paving"], Vector3.UP)
+	# лавочки вдоль главной аллеи (фото 7)
+	for bdef in [[32.0, 102.2, 1.0], [58.0, 109.8, -1.0], [84.0, 102.2, 1.0], [114.0, 109.8, -1.0]]:
+		var q := puv(float(bdef[0]), float(bdef[1]))
+		var facing: Vector2 = PARK_V if float(bdef[2]) > 0.0 else -PARK_V
+		_bench_facing(world, mb, Vector3(q.x, 0.0, q.y), facing, Color(0.36, 0.25, 0.15))
+	# парковые фонари
+	for ldef in [[24.0, 102.6, 1.0], [48.0, 109.4, -1.0], [72.0, 102.6, 1.0], [96.0, 109.4, -1.0], [118.0, 102.6, 1.0], [182.0, 110.5, 1.0], [228.0, 134.5, 1.0], [262.0, 155.0, 1.0]]:
+		var q2 := puv(float(ldef[0]), float(ldef[1]))
+		var f2: Vector2 = PARK_V if float(ldef[2]) > 0.0 else -PARK_V
+		world.street_lights_positions.append({"x": q2.x, "z": q2.y, "height": 4.9, "arm_yaw": atan2(f2.y, f2.x), "kind": "park"})
+
+
+# ==================== НАВЕС С АРКОЙ (фото 6) ====================
+
+static func _build_arch_canopy(world: WorldBuilder, mb: MeshBatch, body: StaticBody3D, m: Dictionary) -> void:
+	var pb := park_basis()
+	var pyaw := _park_yaw()
+	var c := Vector3(CANOPY_C.x, 0.0, CANOPY_C.y)
+	_pquad(mb, pb, c, -3.5, -2.5, 3.5, 2.5, 0.05, m["concrete"])
+	# три белые арки-ребра
+	var span := 2.7
+	var rise := 2.95
+	var segs := 10
+	for zr in [-1.7, 0.0, 1.7]:
+		var zf := float(zr)
+		var prev := Vector3(-span, 0.05, zf)
+		for k in range(1, segs + 1):
+			var a := PI * float(k) / float(segs)
+			var pt := Vector3(cos(a) * span, 0.06 + sin(a) * rise, zf)
+			_pbeam(mb, pb, c, prev, pt, 0.055, 0.055, m["white"])
+			prev = pt
+		_col_box(body, c + pb * Vector3(-span, 1.0, zf), Vector3(0.18, 2.0, 0.18), pyaw)
+		_col_box(body, c + pb * Vector3(span, 1.0, zf), Vector3(0.18, 2.0, 0.18), pyaw)
+	for k in 3:
+		var a2 := PI * float(k + 1) / 4.0
+		var px := cos(a2) * span
+		var py := 0.06 + sin(a2) * rise
+		_pbeam(mb, pb, c, Vector3(px, py, -1.7), Vector3(px, py, 1.7), 0.035, 0.035, m["white"])
+	# стол и табуреты под навесом
+	var tp := c + pb * Vector3(0.0, 0.0, 0.2)
+	mb.add_prism(Vector2(tp.x, tp.z), Vector2(0.10, 0.10), 0.05, 0.72, 8, m["steel"], 0.9, 0.0, true, false)
+	mb.add_prism(Vector2(tp.x, tp.z), Vector2(0.62, 0.62), 0.70, 0.76, 14, m["wood"], 1.0, 0.0, true, true)
+	for sx in [-1.0, 1.0]:
+		_pbox(mb, pb, c, float(sx) * 0.95, 0.29, 0.2, 0.42, 0.48, 0.42, m["wood_dk"])
+	_col_box(body, Vector3(tp.x, 0.4, tp.z), Vector3(1.1, 0.8, 1.5), pyaw)
+	# два фонаря с зелёными колбами
+	for sx2 in [-3.0, 3.0]:
+		var lp := c + pb * Vector3(float(sx2), 0.0, 2.1)
+		mb.add_prism(Vector2(lp.x, lp.z), Vector2(0.07, 0.07), 0.0, 1.45, 8, m["steel"], 0.8, 0.0, true, false)
+		mb.add_sphere_low(Vector3(lp.x, 1.62, lp.z), Vector3(0.17, 0.21, 0.17), 6, 10, m["glow_green"])
+		mb.add_prism(Vector2(lp.x, lp.z), Vector2(0.13, 0.13), 1.83, 1.92, 8, m["steel"], 0.45, 0.0, true, true)
+		_col(body, Vector3(lp.x, 0.8, lp.z), Vector3(0.2, 1.6, 0.2))
+
+
+# ==================== ДЕРЕВЯННАЯ РОТОНДА (фото 8) ====================
+
+static func _build_rotunda(world: WorldBuilder, mb: MeshBatch, body: StaticBody3D, m: Dictionary) -> void:
+	var cx := ROTUNDA_C.x
+	var cz := ROTUNDA_C.y
+	var c := Vector3(cx, 0.0, cz)
+	mb.add_prism(Vector2(cx, cz), Vector2(2.7, 2.7), 0.0, 0.16, 8, m["concrete"], 1.0, PI / 8.0, true, false)
+	mb.add_prism(Vector2(cx, cz), Vector2(2.55, 2.55), 0.16, 0.36, 8, m["wood"], 1.0, PI / 8.0, true, false)
+	_col(body, Vector3(cx, 0.18, cz), Vector3(4.5, 0.36, 4.5))
+	var r := 2.3
+	for k in 8:
+		var a := TAU * float(k) / 8.0 + PI / 8.0
+		var px := cx + cos(a) * r
+		var pz := cz + sin(a) * r
+		mb.add_box(Vector3(px, 1.63, pz), Vector3(0.12, 2.54, 0.12), m["wood_lt"])
+		_col(body, Vector3(px, 1.4, pz), Vector3(0.18, 2.8, 0.18))
+		var a2 := TAU * float(k + 1) / 8.0 + PI / 8.0
+		var qx := cx + cos(a2) * r
+		var qz := cz + sin(a2) * r
+		var mid_ang := (a + a2) * 0.5
+		if absf(angle_difference(mid_ang, -PI * 0.5)) < 0.4:
+			continue
+		mb.add_beam(Vector3(px, 1.12, pz), Vector3(qx, 1.12, qz), 0.07, 0.07, m["wood"])
+		mb.add_beam(Vector3(px, 0.72, pz), Vector3(qx, 0.72, qz), 0.05, 0.05, m["wood"])
+	mb.add_box(Vector3(cx, 0.15, cz - 2.85), Vector3(1.8, 0.30, 0.6), m["wood_lt"])
+	# шатровая крыша с белым снежным коньком
+	mb.add_prism(Vector2(cx, cz), Vector2(3.15, 3.15), 2.88, 3.08, 8, m["wood_dk"], 1.0, PI / 8.0, true, false)
+	mb.add_prism(Vector2(cx, cz), Vector2(3.1, 3.1), 3.08, 3.55, 8, m["wood_dk"], 0.66, PI / 8.0, true, false)
+	mb.add_prism(Vector2(cx, cz), Vector2(2.05, 2.05), 3.55, 4.0, 8, m["wood_dk"], 0.62, PI / 8.0, true, false)
+	mb.add_prism(Vector2(cx, cz), Vector2(1.27, 1.27), 4.0, 4.4, 8, m["snow"], 0.5, PI / 8.0, true, false)
+	mb.add_prism(Vector2(cx, cz), Vector2(0.64, 0.64), 4.4, 4.72, 8, m["wood_dk"], 0.22, PI / 8.0, true, false)
+	mb.add_sphere_low(Vector3(cx, 4.86, cz), Vector3(0.12, 0.16, 0.12), 5, 8, m["gold"])
+	WorldLandmarks._add_bench(world, mb, Vector3(cx, 0.36, cz + 1.05), PI, Color(0.40, 0.28, 0.16))
+
+
+# ==================== СПОРТИВНАЯ ПЛОЩАДКА (фото 10) ====================
+
+static func _build_sports_ground(world: WorldBuilder, mb: MeshBatch, body: StaticBody3D, m: Dictionary) -> void:
+	var cx := SPORTS_C.x
+	var cz := SPORTS_C.y
+	var hw := SPORTS_W * 0.5
+	var hd := SPORTS_D * 0.5
+	WorldGround.add_polygon_flat(mb, [[cx - hw + 0.3, cz - hd + 0.3], [cx + hw - 0.3, cz - hd + 0.3], [cx + hw - 0.3, cz + hd - 0.3], [cx - hw + 0.3, cz + hd - 0.3]], 0.054, m["rubber"])
+	_fence_rect(world, mb, body, cx, cz, SPORTS_W, SPORTS_D, 2.25, m["green_f"], m["green_f"], "bars", 3.2)
+	# шведские стенки с красными перекладинами у западной стороны
+	for p in 2:
+		var pz := cz - 2.3 + float(p) * 4.6
+		var px := cx - hw + 0.95
+		for sz in [-0.95, 0.95]:
+			mb.add_box(Vector3(px, 1.25, pz + float(sz)), Vector3(0.09, 2.3, 0.09), m["red"])
+		for r in 6:
+			mb.add_box(Vector3(px, 0.45 + float(r) * 0.34, pz), Vector3(0.07, 0.07, 1.95), m["red"])
+		_col(body, Vector3(px, 1.2, pz), Vector3(0.25, 2.4, 2.1))
+	# баскетбольный щит с кольцом
+	var bx := cx + 3.6
+	var bz := cz - hd + 0.8
+	mb.add_box(Vector3(bx, 1.55, bz), Vector3(0.12, 3.1, 0.12), m["green_f"])
+	mb.add_box(Vector3(bx, 3.05, bz + 0.55), Vector3(1.35, 0.9, 0.06), m["green_f"])
+	mb.add_box(Vector3(bx, 2.88, bz + 0.59), Vector3(0.55, 0.36, 0.03), m["white"])
+	mb.add_beam(Vector3(bx, 2.76, bz + 0.6), Vector3(bx, 2.72, bz + 0.62), 0.05, 0.05, m["orange"])
+	for k in 10:
+		var a0 := TAU * float(k) / 10.0
+		var a1 := TAU * float(k + 1) / 10.0
+		mb.add_beam(Vector3(bx + cos(a0) * 0.23, 2.72, bz + 0.62 + sin(a0) * 0.23), Vector3(bx + cos(a1) * 0.23, 2.72, bz + 0.62 + sin(a1) * 0.23), 0.035, 0.035, m["orange"])
+	_col(body, Vector3(bx, 1.6, bz), Vector3(0.25, 3.2, 0.25))
+	# турник
+	var ux := cx + 4.6
+	var uz := cz + 2.8
+	for dz in [-0.7, 0.7]:
+		mb.add_box(Vector3(ux, 1.15, uz + float(dz)), Vector3(0.1, 2.3, 0.1), m["red"])
+	mb.add_box(Vector3(ux, 2.25, uz), Vector3(0.08, 0.08, 1.5), m["red"])
+	_col(body, Vector3(ux, 1.1, uz), Vector3(0.3, 2.2, 1.6))
+	WorldLandmarks._add_bench(world, mb, Vector3(cx - 2.8, 0.0, cz - hd - 1.3), 0.0, Color(0.36, 0.25, 0.15))
+
+
+# ==================== ДЕТСКИЙ ПАРОВОЗИК (фото 13) ====================
+
+static func _build_kids_train(world: WorldBuilder, mb: MeshBatch, body: StaticBody3D, m: Dictionary) -> void:
+	var cx := TRAIN_C.x
+	var cz := TRAIN_C.y
+	var ring_pts: Array = []
+	for k in 20:
+		var a := TAU * float(k) / 20.0
+		ring_pts.append([cx + cos(a) * 4.4, cz + sin(a) * 4.4])
+	WorldGround.add_polygon_flat(mb, ring_pts, 0.044, m["sand"])
+	for rr in [3.25, 3.62]:
+		var prev := Vector3(cx + rr, 0.06, cz)
+		for k in range(1, 25):
+			var a := TAU * float(k) / 24.0
+			var pt := Vector3(cx + cos(a) * rr, 0.06, cz + sin(a) * rr)
+			mb.add_beam(prev, pt, 0.055, 0.05, m["metal"])
+			prev = pt
+	_train_car(world, mb, body, m, Vector3(cx + cos(0.5) * 3.43, 0.08, cz + sin(0.5) * 3.43), 0.5 + PI * 0.5, 0, true)
+	_train_car(world, mb, body, m, Vector3(cx + cos(1.25) * 3.43, 0.08, cz + sin(1.25) * 3.43), 1.25 + PI * 0.5, 1, false)
+	_train_car(world, mb, body, m, Vector3(cx + cos(1.9) * 3.43, 0.08, cz + sin(1.9) * 3.43), 1.9 + PI * 0.5, 2, false)
+	# столбы с гирляндами тёплых огоньков
+	var tops: Array = []
+	for k in 4:
+		var a2 := PI * 0.25 + float(k) * PI * 0.5
+		var px := cx + cos(a2) * 5.4
+		var pz := cz + sin(a2) * 5.4
+		mb.add_box(Vector3(px, 1.65, pz), Vector3(0.09, 3.3, 0.09), m["steel"])
+		_col(body, Vector3(px, 1.5, pz), Vector3(0.16, 3.0, 0.16))
+		tops.append(Vector3(px, 3.25, pz))
+	for k in 4:
+		var pa: Vector3 = tops[k]
+		var pb2: Vector3 = tops[(k + 1) % 4]
+		var prev2 := pa
+		for j in range(1, 13):
+			var t := float(j) / 12.0
+			var lp := pa.lerp(pb2, t)
+			lp.y -= sin(t * PI) * 0.55
+			mb.add_beam(prev2, lp, 0.02, 0.02, m["steel"])
+			mb.add_sphere_low(lp + Vector3(0.0, -0.07, 0.0), Vector3(0.065, 0.065, 0.065), 4, 6, m["glow"] if j % 3 != 0 else m["glow_white"])
+			prev2 = lp
+
+
+static func _train_car(world: WorldBuilder, mb: MeshBatch, body: StaticBody3D, m: Dictionary, pos: Vector3, yaw: float, kind: int, loco: bool) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	if loco:
+		mb.add_box_basis(pos + Vector3(0.0, 0.42, 0.0), Vector3(1.55, 0.34, 0.72), b, m["red"])
+		mb.add_box_basis(pos + b * Vector3(0.52, 0.80, 0.0), Vector3(0.62, 0.78, 0.70), b, m["blue_lt"])
+		mb.add_box_basis(pos + b * Vector3(0.52, 1.24, 0.0), Vector3(0.80, 0.09, 0.84), b, m["white"])
+		mb.add_box_basis(pos + b * Vector3(-0.15, 0.86, 0.0), Vector3(0.85, 0.52, 0.60), b, m["red"])
+		mb.add_box_basis(pos + b * Vector3(-0.15, 1.16, 0.0), Vector3(0.70, 0.10, 0.50), b, m["gold"])
+		var np := pos + b * Vector3(-0.55, 0.0, 0.0)
+		mb.add_prism(Vector2(np.x, np.z), Vector2(0.11, 0.11), pos.y + 1.0, pos.y + 1.42, 8, m["dark"], 0.8, 0.0, true, true)
+		mb.add_sphere_low(pos + b * Vector3(-0.62, 0.58, 0.0), Vector3(0.16, 0.16, 0.16), 5, 8, m["gold"])
+		mb.add_box_basis(pos + b * Vector3(0.52, 0.92, 0.355), Vector3(0.30, 0.26, 0.03), b, m["glow_white"])
+		mb.add_box_basis(pos + b * Vector3(0.52, 0.92, -0.355), Vector3(0.30, 0.26, 0.03), b, m["glow_white"])
+		for sx in [-0.55, -0.05, 0.45]:
+			for sz in [-0.40, 0.40]:
+				mb.add_sphere_low(pos + b * Vector3(float(sx), 0.26, float(sz)), Vector3(0.16, 0.16, 0.07), 5, 8, m["dark"])
+		_col_box(body, pos + Vector3(0.0, 0.7, 0.0), Vector3(1.6, 1.4, 0.85), yaw)
+	else:
+		var col: Material = m["yellow"] if kind == 1 else m["blue_lt"]
+		mb.add_box_basis(pos + Vector3(0.0, 0.42, 0.0), Vector3(1.15, 0.32, 0.68), b, col)
+		mb.add_box_basis(pos + b * Vector3(0.0, 0.66, 0.0), Vector3(1.0, 0.16, 0.60), b, m["white"])
+		for sx in [-0.42, 0.0, 0.42]:
+			for sz in [-0.38, 0.38]:
+				mb.add_box_basis(pos + b * Vector3(float(sx), 0.86, float(sz)), Vector3(0.05, 0.42, 0.05), b, m["white"])
+		mb.add_box_basis(pos + b * Vector3(0.0, 1.09, 0.0), Vector3(1.10, 0.06, 0.74), b, m["red"] if kind == 1 else m["gold"])
+		for sx in [-0.36, 0.36]:
+			for sz in [-0.38, 0.38]:
+				mb.add_sphere_low(pos + b * Vector3(float(sx), 0.26, float(sz)), Vector3(0.15, 0.15, 0.07), 5, 8, m["dark"])
+		_col_box(body, pos + Vector3(0.0, 0.55, 0.0), Vector3(1.2, 1.1, 0.8), yaw)
+
+
+# ==================== КАФЕ «СОФОРА» (фото 18) ====================
+
+static func _build_cafe_decor(world: WorldBuilder, mb: MeshBatch, body: StaticBody3D, m: Dictionary) -> void:
+	var cyaw := 0.25159
+	var b := Basis(Vector3.UP, cyaw)
+	var c := Vector3(CAFE_C.x, 0.0, CAFE_C.y)
+	# вывеска над входом (главный фасад смотрит в парк)
+	var lbl := Label3D.new()
+	lbl.text = "СОФОРА"
+	lbl.font_size = 150
+	lbl.pixel_size = 0.0050
+	lbl.modulate = Color(0.97, 0.91, 0.78)
+	lbl.outline_size = 12
+	lbl.outline_modulate = Color(0.16, 0.09, 0.05, 0.9)
+	lbl.shaded = false
+	lbl.double_sided = true
+	var fdir: Vector3 = b * Vector3(-1.0, 0.0, 0.0)
+	lbl.position = c + b * Vector3(-6.455 - 0.16, 4.55, 0.0)
+	lbl.rotation.y = atan2(fdir.x, fdir.z)
+	world.get_chunk_at(CAFE_C.x, CAFE_C.y).add_child(lbl)
+	# деревянный козырёк над входом, крыльцо и столбики
+	mb.add_box_basis(c + b * Vector3(-7.25, 3.05, 0.0), Vector3(1.55, 0.12, 3.8), b, m["wood_dk"])
+	mb.add_box_basis(c + b * Vector3(-7.98, 1.55, 1.72), Vector3(0.14, 3.0, 0.14), b, m["wood_dk"])
+	mb.add_box_basis(c + b * Vector3(-7.98, 1.55, -1.72), Vector3(0.14, 3.0, 0.14), b, m["wood_dk"])
+	mb.add_box_basis(c + b * Vector3(-7.05, 0.09, 0.0), Vector3(1.1, 0.18, 2.9), b, m["concrete"])
+	mb.add_box_basis(c + b * Vector3(-7.75, 0.06, 0.0), Vector3(0.5, 0.12, 2.6), b, m["concrete"])
+	_col_box(body, c + b * Vector3(-7.98, 1.5, 1.72), Vector3(0.2, 3.0, 0.2), cyaw)
+	_col_box(body, c + b * Vector3(-7.98, 1.5, -1.72), Vector3(0.2, 3.0, 0.2), cyaw)
+	# фонари у входа
+	for sz in [-2.5, 2.5]:
+		var lp := c + b * Vector3(-8.6, 0.0, float(sz))
+		mb.add_prism(Vector2(lp.x, lp.z), Vector2(0.075, 0.075), 0.0, 2.25, 8, m["steel"], 0.8, 0.0, true, false)
+		mb.add_box(Vector3(lp.x, 2.42, lp.z), Vector3(0.24, 0.32, 0.24), m["glow"])
+		mb.add_prism(Vector2(lp.x, lp.z), Vector2(0.2, 0.2), 2.6, 2.72, 4, m["steel"], 0.3, PI * 0.25, true, true)
+		_col(body, Vector3(lp.x, 1.2, lp.z), Vector3(0.2, 2.4, 0.2))

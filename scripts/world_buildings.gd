@@ -157,6 +157,14 @@ static func _generate_building(world: WorldBuilder, mb: MeshBatch, bd: Dictionar
 	var trim_mat: Material = world.trim_mats["white"]
 	if String(bd["facade"]) in ["wood", "brick_red", "brick_light"]:
 		trim_mat = world.trim_mats["wood"] if String(bd["facade"]) == "wood" else world.trim_mats["cream"]
+	# Кинотеатр в центре парка — красная крыша, как на спутниковой карте
+	if id == 93952189:
+		roof_mat = world.roof_mats["metal_red"]
+	# Кафе «Софора» — тёмное дерево с тёмной крышей, как на фото 18
+	if id == 854304519:
+		wall_mat = world.facade_mats["wood"]
+		roof_mat = world.roof_mats["metal_brown"]
+		trim_mat = world.trim_mats["white"]
 	# --- стены по реальному контуру ---
 	for i in pts.size():
 		var p1: Array = pts[i]

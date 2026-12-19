@@ -205,7 +205,7 @@ func build_all(progress: Callable = Callable()) -> void:
 		["Улицы: фонари, заборы, знаки", Callable(WorldProps, "build")],
 		["Дома: наличники, цветники и уют во дворах", Callable(WorldHomeLife, "build")],
 		["Баннеры и билборды по Отрадной", Callable(WorldBillboards, "build")],
-		["Парк: кольца-качели, детские площадки, ёлка и эстрада", Callable(WorldParkZone, "build")],
+		["Парк Японской софоры: кинотеатр, аллеи, памятник и площадки", Callable(WorldParkZone, "build")],
 	]
 	for i in steps.size():
 		if progress.is_valid():

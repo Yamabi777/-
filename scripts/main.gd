@@ -208,7 +208,7 @@ func _start_game() -> void:
 		["Улицы: фонари, заборы, знаки, ЛЭП, остановки и парковки", Callable(WorldProps, "build")],
 		["Дома: наличники, цветники и уют во дворах", Callable(WorldHomeLife, "build")],
 		["Баннеры и билборды по Отрадной", Callable(WorldBillboards, "build")],
-		["Парк: кольца-качели, детские площадки, ёлка и эстрада", Callable(WorldParkZone, "build")],
+		["Парк Японской софоры: кинотеатр, аллеи, памятник и площадки", Callable(WorldParkZone, "build")],
 	]
 	for i in steps.size():
 		_step_loading(0.05 + 0.70 * float(i) / float(steps.size()), "Сборка мира: " + str(steps[i][0]) + "…")
@@ -377,6 +377,16 @@ func _collect_markers() -> void:
 		markers.append({"pos": Vector2((float(yg[0]) + float(gr[0])) * 0.5, (float(yg[1]) + float(gr[1])) * 0.5), "label": "Детские площадки", "color": Color(0.55, 0.86, 0.50), "major": false})
 		var tr: Array = pz.get("tree", [19.0, 231.0])
 		markers.append({"pos": Vector2(float(tr[0]), float(tr[1])), "label": "Ёлка", "color": Color(1.0, 0.72, 0.35), "major": false})
+		for extra in [
+			[pz.get("tank", [166.5, 296.0]), "Танк-памятник", Color(0.80, 0.62, 0.40)],
+			[pz.get("flame", [148.0, 260.0]), "Вечный огонь", Color(0.96, 0.56, 0.42)],
+			[pz.get("rings", [142.0, 286.0]), "Кольца-качели", Color(0.60, 0.86, 0.60)],
+			[pz.get("stage", [62.7, 224.8]), "Эстрада в парке", Color(0.92, 0.80, 0.56)],
+			[pz.get("sports", [56.9, 310.7]), "Спортплощадка", Color(0.56, 0.82, 0.92)],
+			[pz.get("cafe", [-105.5, 354.3]), "Кафе «Софора»", Color(0.94, 0.72, 0.46)],
+		]:
+			var ep: Array = extra[0]
+			markers.append({"pos": Vector2(float(ep[0]), float(ep[1])), "label": String(extra[1]), "color": extra[2], "major": false})
 	# знаки «Отрадная»
 	for key in world.landmarks.keys():
 		var k:= String(key)
