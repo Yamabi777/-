@@ -7,6 +7,8 @@ signal net_host_requested(character_id: String)
 signal net_join_requested(ip: String, character_id: String)
 signal net_leave_requested
 signal net_hero_changed(character_id: String)
+signal settings_changed
+signal copy_ip_requested
 
 const HEROES := ["igor", "eldar", "pgf", "dima", "spartak", "narych", "nikita"]
 const DESCRIPTIONS := {
@@ -33,10 +35,12 @@ var _built: bool = false
 var net_host_btn: Button
 var net_join_btn: Button
 var net_leave_btn: Button
+var net_copy_btn: Button
 var net_ip_edit: LineEdit
 var net_status_lbl: Label
 var net_lobby_lbl: Label
 var net_mode: String = "offline"
+var settings_panel: UiSettingsPanel = null
 
 
 func _ready() -> void:
@@ -110,7 +114,18 @@ func _build_ui() -> void:
 	sub.add_theme_font_size_override("font_size", 15)
 	sub.add_theme_color_override("font_color", Color(0.72, 0.78, 0.80))
 	sub.size_flags_vertical = Control.SIZE_SHRINK_END
+	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sub)
+
+	var settings_btn := _net_btn("⚙ Настройки")
+	settings_btn.custom_minimum_size = Vector2(142, 38)
+	settings_btn.add_theme_font_size_override("font_size", 14)
+	settings_btn.pressed.connect(func():
+		Sfx.play_ui(self, "ui_click", -10.0, 1.0)
+		if settings_panel != null:
+			settings_panel.open_panel()
+	)
+	head.add_child(settings_btn)
 
 	# --- тело ---
 	var body := HBoxContainer.new()
@@ -170,7 +185,7 @@ func _build_ui() -> void:
 	left.add_child(start_btn)
 
 	var foot := Label.new()
-	foot.text = "Исследуйте станицу пешком и на автомобиле · 7 героев · эмоции 1–8 · 12 зданий с интерьерами · по сети Radmin VPN до 8 игроков, в машине 4 места"
+	foot.text = "Пешком и на авто · 7 героев · Q — эмоции · B — крутые танцы (9 шт.) · 12 зданий с интерьерами · сеть Radmin VPN до 8 игроков"
 	foot.add_theme_font_size_override("font_size", 12)
 	foot.add_theme_color_override("font_color", Color(0.68, 0.72, 0.72))
 	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -200,12 +215,33 @@ func _build_ui() -> void:
 	preview_container.add_child(preview_viewport)
 	_build_preview_stage()
 	var cap := Label.new()
-	cap.text = "Превью героя · вращается · анимация приветствия"
+	cap.text = "Превью героя · нажмите танец ниже, чтобы заценить анимацию"
 	cap.add_theme_font_size_override("font_size", 11)
 	cap.add_theme_color_override("font_color", Color(0.62, 0.66, 0.67))
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	right.add_child(cap)
+	var dance_bar := HBoxContainer.new()
+	dance_bar.add_theme_constant_override("separation", 5)
+	dance_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	right.add_child(dance_bar)
+	for entry in [["greet", "Привет"], ["dance_lezginka", "Лезгинка"], ["dance_gopak", "Присядка"], ["dance_shuffle", "Шаффл"], ["vibe", "Тренд"]]:
+		var db := _net_btn(entry[1])
+		db.custom_minimum_size = Vector2(0, 26)
+		db.add_theme_font_size_override("font_size", 11)
+		db.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var em_id: String = entry[0]
+		db.pressed.connect(func():
+			Sfx.play_ui(self, "ui_click", -10.0, 1.05)
+			if preview_rig != null and is_instance_valid(preview_rig):
+				preview_rig.play_preview_emotion(em_id)
+		)
+		dance_bar.add_child(db)
 	_build_net_panel(right)
+	settings_panel = UiSettingsPanel.new()
+	settings_panel.name = "SettingsPanel"
+	root.add_child(settings_panel)
+	settings_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	settings_panel.settings_applied.connect(func(): settings_changed.emit())
 
 
 func _net_btn(text: String) -> Button:
@@ -247,13 +283,22 @@ func _build_net_panel(parent: VBoxContainer) -> void:
 	row.add_child(net_host_btn)
 	net_ip_edit = LineEdit.new()
 	net_ip_edit.placeholder_text = "IP хоста 26.x.x.x"
-	net_ip_edit.custom_minimum_size = Vector2(150, 30)
+	net_ip_edit.text = String(GameSettings.get_val("last_ip"))
+	net_ip_edit.custom_minimum_size = Vector2(140, 30)
 	net_ip_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	net_ip_edit.add_theme_font_size_override("font_size", 12)
 	row.add_child(net_ip_edit)
 	net_join_btn = _net_btn("Подключиться")
 	net_join_btn.pressed.connect(_on_net_join_pressed)
 	row.add_child(net_join_btn)
+	net_copy_btn = _net_btn("Копировать IP")
+	net_copy_btn.visible = false
+	net_copy_btn.tooltip_text = "Скопировать ваш IP в буфер обмена для отправки другу"
+	net_copy_btn.pressed.connect(func():
+		Sfx.play_ui(self, "ui_click", -10.0, 1.1)
+		copy_ip_requested.emit()
+	)
+	row.add_child(net_copy_btn)
 	net_leave_btn = _net_btn("Выйти")
 	net_leave_btn.visible = false
 	net_leave_btn.pressed.connect(_on_net_leave_pressed)
@@ -288,6 +333,8 @@ func set_net_lobby(lines: Array, mode: String) -> void:
 			net_lobby_lbl.text = "Лобби:\n" + "\n".join(lines)
 	if net_leave_btn != null:
 		net_leave_btn.visible = mode != "offline"
+	if net_copy_btn != null:
+		net_copy_btn.visible = mode == "host"
 	if net_host_btn != null:
 		net_host_btn.disabled = mode != "offline"
 	if net_join_btn != null:

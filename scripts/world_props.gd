@@ -134,6 +134,9 @@ static func _build_lights(world: WorldBuilder, batches: Dictionary, bodies: Dict
 			light.omni_attenuation = 1.25
 			light.shadow_enabled = false
 			light.light_specular = 0.3
+			light.distance_fade_enabled = true
+			light.distance_fade_begin = 95.0
+			light.distance_fade_length = 35.0
 			world.get_chunk_at(x, z).add_child(light)
 			world.lamps.append({"light": light, "energy": 2.1 if String(c["kind"]) == "street" else 1.65, "color": light.light_color})
 			light_count += 1

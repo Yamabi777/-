@@ -20,6 +20,8 @@ var raining: bool = false
 var _day: float = 1.0
 var _night: float = 0.0
 var _lamp_factor: float = 0.0
+var _last_lamp_f: float = -1.0
+var _env_update_acc: float = 0.0
 var _elev: float = 0.5
 
 
@@ -107,7 +109,8 @@ func setup(w: WorldBuilder) -> void:
 	moon.look_at_from_position(Vector3(110, 260, -90), Vector3.ZERO, Vector3.UP)
 
 	_build_rain()
-	_apply_time()
+	apply_graphics_settings()
+	_apply_time(true)
 
 
 func _build_rain() -> void:
@@ -142,7 +145,23 @@ func _build_rain() -> void:
 	rain_player.name = "RainSound"
 	rain_player.stream = Sfx.stream("rain_loop", true)
 	rain_player.volume_db = -12.0
+	if AudioServer.get_bus_index("Ambience") >= 0:
+		rain_player.bus = "Ambience"
 	add_child(rain_player)
+
+
+func apply_graphics_settings() -> void:
+	if env == null or sun == null:
+		return
+	env.ssao_enabled = bool(GameSettings.get_val("ssao"))
+	env.ssr_enabled = bool(GameSettings.get_val("ssr"))
+	env.glow_enabled = bool(GameSettings.get_val("glow"))
+	var shadow_sz := int(GameSettings.get_val("shadow_size"))
+	var shadow_dist := float(GameSettings.get_val("shadow_dist"))
+	sun.shadow_enabled = shadow_sz > 0
+	sun.directional_shadow_max_distance = clampf(shadow_dist, 60.0, 400.0)
+	if shadow_sz > 0:
+		RenderingServer.directional_shadow_atlas_set_size(shadow_sz, true)
 
 
 func toggle_rain() -> void:
@@ -154,7 +173,7 @@ func toggle_rain() -> void:
 			rain_player.play()
 		elif not raining and rain_player.playing:
 			rain_player.stop()
-	_apply_time()
+	_apply_time(true)
 
 
 func cycle_speed() -> void:
@@ -183,14 +202,18 @@ func is_night() -> bool:
 
 func set_time(hours: float) -> void:
 	time_of_day = fposmod(hours, 24.0)
-	_apply_time()
+	_apply_time(true)
 
 
 func _process(delta: float) -> void:
 	var s: float = SPEEDS[speed_idx]
 	if s > 0.0:
 		time_of_day = fposmod(time_of_day + delta * s * 24.0 / (DAY_MINUTES * 60.0), 24.0)
-		_apply_time()
+		_env_update_acc += delta
+		# Обновляем небо/туман/фонари ~12.5 Гц (для 9-минутных суток визуально плавно, но сильно снижает нагрузку)
+		if _env_update_acc >= 0.08 or s >= 16.0:
+			_env_update_acc = 0.0
+			_apply_time(false)
 	if raining and rain_particles != null:
 		var fc := Vector3.ZERO
 		if focus_node != null and is_instance_valid(focus_node):
@@ -198,7 +221,7 @@ func _process(delta: float) -> void:
 		rain_particles.global_position = fc + Vector3(0.0, 11.0, 0.0)
 
 
-func _apply_time() -> void:
+func _apply_time(force_lamps: bool = false) -> void:
 	var phi := (time_of_day - 6.0) / 12.0 * PI
 	var dir := Vector3(cos(phi), sin(phi) * 0.98, 0.42 + 0.12 * sin(phi)).normalized()
 	_elev = dir.y
@@ -248,10 +271,12 @@ func _apply_time() -> void:
 
 	var lamp_f := clampf((0.12 - _elev) / 0.14, 0.0, 1.0)
 	_lamp_factor = lamp_f
-	if world != null:
-		for entry in world.lamps:
-			var l: OmniLight3D = entry["light"]
-			if l != null and is_instance_valid(l):
-				l.light_energy = float(entry["energy"]) * lamp_f * 1.7
-				l.visible = lamp_f > 0.01
-	MatLib.set_night_factor(lamp_f)
+	if force_lamps or absf(lamp_f - _last_lamp_f) > 0.004:
+		_last_lamp_f = lamp_f
+		if world != null:
+			for entry in world.lamps:
+				var l: OmniLight3D = entry["light"]
+				if l != null and is_instance_valid(l):
+					l.light_energy = float(entry["energy"]) * lamp_f * 1.7
+					l.visible = lamp_f > 0.01
+		MatLib.set_night_factor(lamp_f)

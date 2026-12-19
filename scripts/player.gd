@@ -3,6 +3,7 @@ extends CharacterBody3D
 ## Герой под управлением игрока: ходьба/бег/прыжок, камера SpringArm3D, эмоции, двери и посадка в авто.
 
 signal radial_requested
+signal dance_menu_requested
 signal entered_vehicle(vehicle: Node)
 signal exited_vehicle(vehicle: Node)
 
@@ -114,9 +115,15 @@ func setup(world_ref: WorldBuilder, character: CharacterData) -> void:
 	spring.add_child(camera)
 	piv.rotation.y = yaw
 	piv.rotation.x = pitch
+	apply_control_settings()
 
 	global_position = _spawn
 	_was_on_floor = true
+
+
+func apply_control_settings() -> void:
+	if camera != null:
+		camera.fov = clampf(float(GameSettings.get_val("fov")), 55.0, 90.0)
 
 
 func get_camera() -> Camera3D:
@@ -167,8 +174,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mm := event as InputEventMouseMotion
-		yaw -= mm.relative.x * MOUSE_SENS
-		pitch = clampf(pitch - mm.relative.y * MOUSE_SENS, -1.08, 0.58)
+		var sens := MOUSE_SENS * clampf(float(GameSettings.get_val("mouse_sens")), 0.2, 2.5)
+		var inv := -1.0 if bool(GameSettings.get_val("invert_y")) else 1.0
+		yaw -= mm.relative.x * sens
+		pitch = clampf(pitch - mm.relative.y * sens * inv, -1.08, 0.58)
 		piv.rotation.y = yaw
 		piv.rotation.x = pitch
 	elif event is InputEventMouseButton and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -220,6 +229,8 @@ func _physics_process(delta: float) -> void:
 				rig.play_emotion(CharacterRig.EMOTION_ORDER[i])
 		if Input.is_action_just_pressed("emote_menu"):
 			radial_requested.emit()
+		if Input.is_action_just_pressed("dance_menu"):
+			dance_menu_requested.emit()
 		if Input.is_action_just_pressed("attack"):
 			start_attack()
 	_update_combat(delta)
@@ -300,77 +311,80 @@ func _play_step(pitch_mul: float = 1.0, vol: float = -8.0) -> void:
 
 
 func _update_interact(delta: float) -> void:
-	_near_door = null
-	_near_vehicle = null
-	_near_ring = null
 	_prompt_timer -= delta
-	var origin := global_position
-	# ближайшая дверь
-	var best_d := 2.35
-	for n in get_tree().get_nodes_in_group("doors"):
-		var d := n as HouseDoor
-		if d == null:
-			continue
-		var p := d.get_interact_point()
-		var dist := Vector2(p.x - origin.x, p.z - origin.z).length() + absf(p.y - (origin.y + 1.0)) * 0.35
-		if dist < best_d:
-			best_d = dist
-			_near_door = d
-	# ближайший доступный автомобиль
-	var best_v := 3.4
-	var online := net != null and net.is_online()
-	for n in vehicles:
-		if not is_instance_valid(n):
-			continue
-		if not bool(n.get("accessible")):
-			continue
-		if online:
-			if not bool(n.call("has_free_seat")):
+	if _prompt_timer <= 0.0:
+		_prompt_timer = 0.10
+		_near_door = null
+		_near_vehicle = null
+		_near_ring = null
+		var origin := global_position
+		# ближайшая дверь
+		var best_d := 2.35
+		for n in get_tree().get_nodes_in_group("doors"):
+			var d := n as HouseDoor
+			if d == null:
 				continue
-		elif n.get("driver") != null:
-			continue
-		var vp: Vector3 = n.global_position
-		var dist := Vector2(vp.x - origin.x, vp.z - origin.z).length()
-		if dist < best_v:
-			best_v = dist
-			_near_vehicle = n
-	# ближайшее свободное кольцо-качели
-	var best_r := 2.2
-	for n in get_tree().get_nodes_in_group("ring_seats"):
-		var rn := n as Node3D
-		if rn == null or bool(rn.get("occupied")):
-			continue
-		var rp := rn.global_position
-		var dist_r := Vector2(rp.x - origin.x, rp.z - origin.z).length()
-		if dist_r < best_r:
-			best_r = dist_r
-			_near_ring = rn
-	var parts: Array = []
-	if _near_door != null:
-		parts.append("[E] " + _near_door.get_prompt())
-	if _near_ring != null:
-		parts.append("[E] Сесть в кольцо-качели")
-	if _near_vehicle != null:
-		var vname: String = str(_near_vehicle.get("title"))
-		if online:
-			var vs: Array = _near_vehicle.get("seats") if _near_vehicle.get("seats") != null else []
-			var drv_free := vs.size() > 0 and int(vs[0]) == -1
-			if drv_free:
-				parts.append("[F] Сесть за руль: " + vname)
+			var p := d.get_interact_point()
+			var dist := Vector2(p.x - origin.x, p.z - origin.z).length() + absf(p.y - (origin.y + 1.0)) * 0.35
+			if dist < best_d:
+				best_d = dist
+				_near_door = d
+		# ближайший доступный автомобиль
+		var best_v := 3.4
+		var online_scan := net != null and net.is_online()
+		for n in vehicles:
+			if not is_instance_valid(n):
+				continue
+			if not bool(n.get("accessible")):
+				continue
+			if online_scan:
+				if not bool(n.call("has_free_seat")):
+					continue
+			elif n.get("driver") != null:
+				continue
+			var vp: Vector3 = n.global_position
+			var dist := Vector2(vp.x - origin.x, vp.z - origin.z).length()
+			if dist < best_v:
+				best_v = dist
+				_near_vehicle = n
+		# ближайшее свободное кольцо-качели
+		var best_r := 2.2
+		for n in get_tree().get_nodes_in_group("ring_seats"):
+			var rn := n as Node3D
+			if rn == null or bool(rn.get("occupied")):
+				continue
+			var rp := rn.global_position
+			var dist_r := Vector2(rp.x - origin.x, rp.z - origin.z).length()
+			if dist_r < best_r:
+				best_r = dist_r
+				_near_ring = rn
+		var parts: Array = []
+		if _near_door != null:
+			parts.append("[E] " + _near_door.get_prompt())
+		if _near_ring != null:
+			parts.append("[E] Сесть в кольцо-качели")
+		if _near_vehicle != null:
+			var vname: String = str(_near_vehicle.get("title"))
+			if online_scan:
+				var vs: Array = _near_vehicle.get("seats") if _near_vehicle.get("seats") != null else []
+				var drv_free := vs.size() > 0 and int(vs[0]) == -1
+				if drv_free:
+					parts.append("[F] Сесть за руль: " + vname)
+				else:
+					var fc := int(_near_vehicle.call("free_seat_count"))
+					parts.append("[F] Сесть пассажиром: %s (свободно мест: %d)" % [vname, fc])
 			else:
-				var fc := int(_near_vehicle.call("free_seat_count"))
-				parts.append("[F] Сесть пассажиром: %s (свободно мест: %d)" % [vname, fc])
-		else:
-			parts.append("[F] Сесть в автомобиль: " + vname)
-	if _near_attack_target() != null:
-		parts.append("[ЛКМ] Удар кулаком")
-	prompt_text = "\n".join(parts)
+				parts.append("[F] Сесть в автомобиль: " + vname)
+		if _near_attack_target() != null:
+			parts.append("[ЛКМ] Удар кулаком")
+		prompt_text = "\n".join(parts)
 
-	if _near_door != null and Input.is_action_just_pressed("interact") and not hud_owns_input():
+	var online := net != null and net.is_online()
+	if _near_door != null and is_instance_valid(_near_door) and Input.is_action_just_pressed("interact") and not hud_owns_input():
 		_toggle_door_sync(_near_door)
-	elif _near_ring != null and Input.is_action_just_pressed("interact") and not hud_owns_input():
+	elif _near_ring != null and is_instance_valid(_near_ring) and Input.is_action_just_pressed("interact") and not hud_owns_input():
 		_sit_on_ring(_near_ring)
-	if _near_vehicle != null and Input.is_action_just_pressed("enter_vehicle") and not hud_owns_input():
+	if _near_vehicle != null and is_instance_valid(_near_vehicle) and Input.is_action_just_pressed("enter_vehicle") and not hud_owns_input():
 		if online:
 			net.request_vehicle_enter(int(_near_vehicle.get("net_id")))
 		else:

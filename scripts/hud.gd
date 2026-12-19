@@ -3,11 +3,14 @@ extends CanvasLayer
 ## Игровой интерфейс: часы/погода/локация, мини-карта, подсказки, пульт эмоций, спидометр, радиальное меню, карта, пауза.
 
 signal emotion_selected(emotion: String)
+signal dance_selected(dance_id: String, with_beat: bool)
+signal dance_stopped
+signal settings_changed
 signal resume_requested
 signal exit_requested
 
 const EMOTE_NAMES := ["Радость", "Грусть", "Злость", "Удивление", "Смех", "Привет", "Танец", "Поклон", "Тренд"]
-const HINT_TEXT := "WASD — идти · Shift — бег · Space — прыжок · ЛКМ — удар кулаком · Q / ПКМ — эмоции · 1–9 — эмоции · E — дверь · F — авто (4 места) · C — камера · Space — ручник · H — сигнал · L — фары · R — дождь · T — время · M — карта · Esc — пауза"
+const HINT_TEXT := "WASD — идти · Shift — бег · Space — прыжок · ЛКМ — удар · Q / ПКМ — эмоции · B — танцы · E — дверь · F — авто · C — камера · H — сигнал · L — фары · R — дождь · T — время · M — карта · Esc — пауза"
 
 var root: Control
 var clock_lbl: Label
@@ -27,6 +30,10 @@ var minimap: UiMinimap
 var big_map_overlay: Control
 var big_map: UiMinimap
 var radial: UiRadialMenu
+var dance_menu: UiDanceMenu
+var settings_panel: UiSettingsPanel
+var fps_lbl: Label
+var net_badge_lbl: Label
 var joystick: UiJoystick
 var toast_lbl: Label
 var pause_overlay: Control
@@ -69,6 +76,12 @@ func setup(bounds: Dictionary, markers: Array, capture_mouse_cb: Callable = Call
 	sv.add_child(weather_lbl)
 	location_lbl = _label("Вы: парк", 13, Color(0.98, 0.86, 0.56))
 	sv.add_child(location_lbl)
+	net_badge_lbl = _label("", 11, Color(0.58, 0.90, 0.72))
+	net_badge_lbl.visible = false
+	sv.add_child(net_badge_lbl)
+	fps_lbl = _label("FPS: --", 11, Color(0.84, 0.96, 0.74))
+	fps_lbl.visible = bool(GameSettings.get_val("show_fps"))
+	sv.add_child(fps_lbl)
 
 	# --- мини-карта справа сверху ---
 	minimap = UiMinimap.new()
@@ -104,7 +117,7 @@ func setup(bounds: Dictionary, markers: Array, capture_mouse_cb: Callable = Call
 	var ev := VBoxContainer.new()
 	ev.add_theme_constant_override("separation", 4)
 	emote_panel.add_child(ev)
-	ev.add_child(_label("ЭМОЦИИ · Q — меню · 1–9", 11, Color(0.86, 0.80, 0.62)))
+	ev.add_child(_label("ЭМОЦИИ · Q — меню · B — танцы · 1–9", 11, Color(0.86, 0.80, 0.62)))
 	var grid := GridContainer.new()
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 14)
@@ -183,8 +196,32 @@ func setup(bounds: Dictionary, markers: Array, capture_mouse_cb: Callable = Call
 	radial.process_mode = Node.PROCESS_MODE_ALWAYS
 	radial.emotion_chosen.connect(_on_radial_chosen)
 	radial.menu_closed.connect(_on_radial_closed)
+	# --- меню крутых танцев (B) ---
+	dance_menu = UiDanceMenu.new()
+	dance_menu.name = "DanceMenu"
+	root.add_child(dance_menu)
+	dance_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dance_menu.dance_chosen.connect(func(did: String, with_beat: bool):
+		dance_selected.emit(did, with_beat)
+		_restore_mouse()
+	)
+	dance_menu.dance_stopped.connect(func():
+		dance_stopped.emit()
+		_restore_mouse()
+	)
+	dance_menu.menu_closed.connect(_on_radial_closed)
 	# --- пауза ---
 	_build_pause()
+	# --- настройки (из паузы) ---
+	settings_panel = UiSettingsPanel.new()
+	settings_panel.name = "PauseSettings"
+	root.add_child(settings_panel)
+	settings_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	settings_panel.settings_applied.connect(func():
+		if fps_lbl != null:
+			fps_lbl.visible = bool(GameSettings.get_val("show_fps"))
+		settings_changed.emit()
+	)
 
 
 func _style(bg: Color) -> StyleBoxFlat:
@@ -301,6 +338,16 @@ func _build_pause() -> void:
 	resume.add_theme_font_size_override("font_size", 17)
 	resume.pressed.connect(func(): resume_requested.emit())
 	v.add_child(resume)
+	var settings_btn := Button.new()
+	settings_btn.text = "⚙ Настройки (графика и звук)"
+	settings_btn.custom_minimum_size = Vector2(260, 38)
+	settings_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	settings_btn.add_theme_font_size_override("font_size", 15)
+	settings_btn.pressed.connect(func():
+		if settings_panel != null:
+			settings_panel.open_panel()
+	)
+	v.add_child(settings_btn)
 	var quit_btn := Button.new()
 	quit_btn.text = "Выход из игры"
 	quit_btn.custom_minimum_size = Vector2(260, 38)
@@ -313,6 +360,10 @@ func _build_pause() -> void:
 func is_modal_open() -> bool:
 	if radial != null and radial.is_open:
 		return true
+	if dance_menu != null and dance_menu.is_open:
+		return true
+	if settings_panel != null and settings_panel.is_open:
+		return true
 	if big_map_overlay != null and big_map_overlay.visible:
 		return true
 	if pause_overlay != null and pause_overlay.visible:
@@ -321,11 +372,31 @@ func is_modal_open() -> bool:
 
 
 func open_radial() -> void:
-	if is_modal_open():
-		return
-	if _driving:
+	if is_modal_open() or _driving:
 		return
 	radial.open_menu()
+
+
+func open_dance_menu() -> void:
+	if is_modal_open() or _driving or dance_menu == null:
+		return
+	dance_menu.open_menu()
+
+
+func update_net_badge(online: bool, players: int, is_host: bool, ping_ms: int) -> void:
+	if net_badge_lbl == null:
+		return
+	net_badge_lbl.visible = online
+	if online:
+		if is_host:
+			net_badge_lbl.text = "Сеть: ХОСТ · игроков: %d" % players
+		else:
+			net_badge_lbl.text = "Сеть: %d игр. · пинг %d мс" % [players, ping_ms]
+
+
+func update_fps() -> void:
+	if fps_lbl != null and fps_lbl.visible:
+		fps_lbl.text = "FPS: %d" % Engine.get_frames_per_second()
 
 
 func _on_radial_chosen(emotion: String) -> void:

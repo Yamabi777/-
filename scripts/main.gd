@@ -25,6 +25,7 @@ var audio_wind: AudioStreamPlayer
 var audio_birds: AudioStreamPlayer
 var audio_city: AudioStreamPlayer
 var audio_river: AudioStreamPlayer
+var dance_beat: DanceBeat
 var game_started: bool = false
 var starting: bool = false
 var paused: bool = false
@@ -50,6 +51,9 @@ func _ready() -> void:
 	add_to_group("main")
 	_main_rng.seed = 20261218
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	GameSettings.apply_all(get_tree())
+	dance_beat = DanceBeat.new()
+	add_child(dance_beat)
 	net = NetManager.new()
 	net.name = "Net"
 	add_child(net)
@@ -63,6 +67,8 @@ func _ready() -> void:
 	select_ui.net_join_requested.connect(_on_net_join_requested)
 	select_ui.net_leave_requested.connect(_on_net_leave_requested)
 	select_ui.net_hero_changed.connect(_on_net_hero_changed)
+	select_ui.settings_changed.connect(_on_settings_changed)
+	select_ui.copy_ip_requested.connect(_on_copy_ip_requested)
 	net.status_changed.connect(_on_net_status_changed)
 	net.roster_changed.connect(_on_net_roster_changed)
 	net.connection_changed.connect(_on_net_connection_changed)
@@ -241,9 +247,11 @@ func _start_game() -> void:
 	player.net = net
 	player.add_to_group("player")
 	player.radial_requested.connect(_on_radial_requested)
+	player.dance_menu_requested.connect(_on_dance_menu_requested)
 	player.entered_vehicle.connect(_on_entered_vehicle)
 	player.exited_vehicle.connect(_on_exited_vehicle)
 	env.focus_node = player
+	GameSettings.apply_all(get_tree(), env, world, player)
 
 	_step_loading(0.88, "Интерфейс: мини-карта, подсказки, спидометр…")
 	await get_tree().process_frame
@@ -252,6 +260,9 @@ func _start_game() -> void:
 	add_child(hud)
 	hud.setup(world.bounds, markers, Callable(self, "_capture_mouse"))
 	hud.emotion_selected.connect(_on_emotion_selected)
+	hud.dance_selected.connect(_on_dance_selected)
+	hud.dance_stopped.connect(_on_dance_stopped)
+	hud.settings_changed.connect(_on_settings_changed)
 	hud.resume_requested.connect(_resume_game)
 	hud.exit_requested.connect(_on_exit_pressed)
 
@@ -486,6 +497,9 @@ func _make_loop(sname: String, db: float) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
 	p.stream = Sfx.stream(sname, true)
 	p.volume_db = db
+	GameSettings.ensure_audio_buses()
+	if AudioServer.get_bus_index("Ambience") >= 0:
+		p.bus = "Ambience"
 	add_child(p)
 	if p.stream != null:
 		p.play()
@@ -518,9 +532,55 @@ func _on_radial_requested() -> void:
 		hud.open_radial()
 
 
+func _on_dance_menu_requested() -> void:
+	if hud != null and game_started and not paused:
+		hud.open_dance_menu()
+
+
+func _on_dance_selected(dance_id: String, with_beat: bool) -> void:
+	if player != null and active_vehicle == null:
+		var ok := player.play_emotion(dance_id)
+		if ok and dance_beat != null:
+			if with_beat and EmoteOverlay.is_overlay_dance(dance_id):
+				dance_beat.start_beat(dance_id)
+			else:
+				dance_beat.stop_beat()
+		if ok and hud != null:
+			var dname := dance_id
+			if EmoteOverlay.DANCE_META.has(dance_id):
+				dname = String(EmoteOverlay.DANCE_META[dance_id]["title"])
+			elif dance_id == "dance":
+				dname = "Фристайл"
+			hud.toast("♪ Танец: %s · движение остановит" % dname)
+
+
+func _on_dance_stopped() -> void:
+	if dance_beat != null:
+		dance_beat.stop_beat()
+	if player != null and player.rig != null and player.rig.emotion_active:
+		player.rig.cancel_emotion()
+
+
+func _on_settings_changed() -> void:
+	GameSettings.apply_all(get_tree(), env, world, player)
+	if net != null and net.is_online():
+		net.set_local_hero(selected_hero)
+
+
+func _on_copy_ip_requested() -> void:
+	if net == null:
+		return
+	var ip := net.get_primary_ip()
+	DisplayServer.clipboard_set(ip)
+	if select_ui != null:
+		select_ui.set_net_status("IP скопирован: %s — отправьте другу в Discord/Telegram!" % ip)
+
+
 func _on_emotion_selected(emotion: String) -> void:
 	if player != null and active_vehicle == null:
 		player.play_emotion(emotion)
+		if dance_beat != null and not EmoteOverlay.is_overlay_dance(emotion):
+			dance_beat.stop_beat()
 
 
 func _on_entered_vehicle(v: Node) -> void:
@@ -997,7 +1057,11 @@ func _process(delta: float) -> void:
 		return
 	# пауза и модальные окна
 	if Input.is_action_just_pressed("pause"):
-		if paused:
+		if hud.settings_panel != null and hud.settings_panel.is_open:
+			hud.settings_panel.close_panel()
+		elif hud.dance_menu != null and hud.dance_menu.is_open:
+			hud.dance_menu.close_menu(false)
+		elif paused:
 			_resume_game()
 		elif hud.radial.is_open:
 			hud.radial._cancel()
@@ -1063,6 +1127,12 @@ func _process(delta: float) -> void:
 			hud.set_prompt("")
 	hud.set_clock(env.get_clock_text(), env.get_speed_label(), env.raining, env.is_night())
 	hud.update_map(delta, focus_pos, map_yaw, view_vehicles, _loc_name)
+	hud.update_fps()
+	if net != null:
+		hud.update_net_badge(net.is_online(), net.roster.size(), net.is_host(), net.ping_ms)
+	if dance_beat != null and dance_beat.playing:
+		if active_vehicle != null or player.riding_vehicle != null or not player.rig.emotion_active or not EmoteOverlay.is_overlay_dance(player.rig.current_emotion):
+			dance_beat.stop_beat()
 
 	# локация и стриминг чанков
 	_loc_timer -= delta

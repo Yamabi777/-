@@ -34,6 +34,9 @@ var order: Array = []
 var vehicle_seats: Dictionary = {}
 var _pending: Array = []
 var _next_idx: int = 0
+var ping_ms: int = 0
+var _ping_sent_ms: int = 0
+var _ping_timer: float = 0.0
 var last_status: String = "Сетевая игра выключена · хост: «Создать игру», клиенты: IP хоста (26.x.x.x) → «Подключиться»"
 
 
@@ -77,6 +80,23 @@ func _hero_name(hero_id: String) -> String:
 	if d != null:
 		return d.display_name
 	return hero_id
+
+
+func _local_nickname(hero_id: String) -> String:
+	var nick := String(GameSettings.get_val("nickname")).strip_edges()
+	if nick != "":
+		return nick
+	return _hero_name(hero_id)
+
+
+func get_primary_ip() -> String:
+	var ips := get_local_ips()
+	for ip in ips:
+		if String(ip).begins_with("26."):
+			return String(ip)
+	if not ips.is_empty():
+		return String(ips[0])
+	return "127.0.0.1"
 
 
 func get_local_ips() -> Array:
@@ -162,7 +182,7 @@ func host_game(hero_id: String) -> int:
 	mode = "host"
 	my_id = 1
 	local_hero = _valid_hero(hero_id)
-	roster[1] = {"hero": local_hero, "name": _hero_name(local_hero), "idx": 0}
+	roster[1] = {"hero": local_hero, "name": _local_nickname(local_hero), "idx": 0}
 	order = [1]
 	_next_idx = 1
 	status_changed.emit(status_text())
@@ -189,6 +209,7 @@ func join_game(ip: String, hero_id: String) -> int:
 	_reset_state()
 	mode = "client"
 	server_ip = addr
+	GameSettings.set_val("last_ip", addr, true)
 	local_hero = _valid_hero(hero_id)
 	my_id = multiplayer.get_unique_id()
 	status_changed.emit(status_text())
@@ -215,14 +236,15 @@ func leave() -> void:
 
 func set_local_hero(hero_id: String) -> void:
 	local_hero = _valid_hero(hero_id)
+	var nm := _local_nickname(local_hero)
 	if mode == "host":
 		if roster.has(1):
 			roster[1]["hero"] = local_hero
-			roster[1]["name"] = _hero_name(local_hero)
+			roster[1]["name"] = nm
 		_net_roster.rpc(roster, order)
 		roster_changed.emit()
 	elif mode == "client" and connected_ok:
-		_net_update_hero.rpc_id(1, local_hero)
+		_net_update_hero.rpc_id(1, local_hero, nm)
 
 
 func host_start_game() -> void:
@@ -344,12 +366,18 @@ func send_vehicle_state(st: Dictionary) -> void:
 
 
 func send_vehicle_horn(vidx: int) -> void:
-	if mode == "offline" or mode != "host" and not connected_ok:
+	if mode == "offline" or (mode != "host" and not connected_ok):
 		return
-	if mode == "host":
-		_net_vehicle_horn.rpc(vidx)
-	else:
-		_net_vehicle_horn.rpc(vidx)
+	_net_vehicle_horn.rpc(vidx)
+
+
+func _process(delta: float) -> void:
+	if mode == "client" and connected_ok:
+		_ping_timer -= delta
+		if _ping_timer <= 0.0:
+			_ping_timer = 2.0
+			_ping_sent_ms = Time.get_ticks_msec()
+			_net_ping.rpc_id(1, _ping_sent_ms)
 
 
 func send_env_state(t: float, rain: bool, spd: int) -> void:
@@ -401,15 +429,28 @@ func _net_hello(hero: String, nickname: String) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _net_update_hero(hero: String) -> void:
+func _net_update_hero(hero: String, nickname: String = "") -> void:
 	if mode != "host":
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if roster.has(id):
 		roster[id]["hero"] = _valid_hero(hero)
-		roster[id]["name"] = _hero_name(hero)
+		roster[id]["name"] = nickname.strip_edges() if nickname.strip_edges() != "" else _hero_name(hero)
 		_net_roster.rpc(roster, order)
 		roster_changed.emit()
+
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _net_ping(sent_ms: int) -> void:
+	if mode != "host":
+		return
+	var id := multiplayer.get_remote_sender_id()
+	_net_pong.rpc_id(id, sent_ms)
+
+
+@rpc("authority", "call_remote", "unreliable")
+func _net_pong(sent_ms: int) -> void:
+	ping_ms = maxi(0, Time.get_ticks_msec() - sent_ms)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -525,7 +566,7 @@ func _on_connected_to_server() -> void:
 		return
 	connected_ok = true
 	my_id = multiplayer.get_unique_id()
-	_net_hello.rpc_id(1, local_hero, _hero_name(local_hero))
+	_net_hello.rpc_id(1, local_hero, _local_nickname(local_hero))
 	status_changed.emit(status_text())
 	connection_changed.emit()
 

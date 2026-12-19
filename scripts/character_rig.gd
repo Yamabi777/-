@@ -16,16 +16,23 @@ const COMBAT_STATES := ["punch_jab", "punch_cross", "punch_hook", "hit_react", "
 const EMOTION_STATE := {
 	"joy": "emote_joy", "sad": "emote_sad", "angry": "emote_angry", "surprise": "emote_surprise",
 	"laugh": "emote_laugh", "greet": "wave", "dance": "dance", "bow": "emote_bow", "vibe": "emote_vibe",
+	"dance_lezginka": "emote_vibe", "dance_gopak": "emote_vibe", "dance_shuffle": "emote_vibe",
+	"dance_hiphop": "emote_vibe", "dance_disco": "emote_vibe", "dance_robot": "emote_vibe", "dance_wave": "emote_vibe",
 }
 const EMOTION_EXPR := {
 	"joy": "joy", "sad": "sad", "angry": "angry", "surprise": "surprise",
 	"laugh": "laugh", "greet": "greet", "dance": "dance", "bow": "bow", "vibe": "vibe",
+	"dance_lezginka": "dance", "dance_gopak": "dance", "dance_shuffle": "dance",
+	"dance_hiphop": "dance", "dance_disco": "dance", "dance_robot": "dance", "dance_wave": "dance",
 }
 const EMOTION_HOLD := {
 	"joy": 2.65, "sad": 2.75, "angry": 2.35, "surprise": 1.95,
 	"laugh": 2.75, "greet": 3.0, "dance": 4.8, "bow": 2.35, "vibe": 10.2,
+	"dance_lezginka": 9999.0, "dance_gopak": 9999.0, "dance_shuffle": 9999.0,
+	"dance_hiphop": 9999.0, "dance_disco": 9999.0, "dance_robot": 9999.0, "dance_wave": 9999.0,
 }
 const EMOTION_ORDER := ["joy", "sad", "angry", "surprise", "laugh", "greet", "dance", "bow", "vibe"]
+const DANCE_RING_IDS := ["dance", "vibe", "dance_lezginka", "dance_gopak", "dance_shuffle", "dance_hiphop", "dance_disco", "dance_robot", "dance_wave"]
 const XFADE := 0.24
 # высота таза в сидячей анимации над ступнями и его смещение назад (доли от scale.y) — компенсация под seat_origin кольца
 const SIT_HIPS_H := 0.542
@@ -46,6 +53,10 @@ var name_label: Label3D
 var bubble: Sprite3D
 var bubble_tween: Tween
 var emote_overlay: EmoteOverlay = null
+var dance_ring: MeshInstance3D = null
+var dance_ring_mat: StandardMaterial3D = null
+var _ring_time: float = 0.0
+var _ring_bpm: float = 120.0
 var state: String = ""
 var emotion_active: bool = false
 var current_emotion: String = ""
@@ -197,6 +208,25 @@ func _build_overlays(show_label: bool) -> void:
 	bubble.position = Vector3(0.0, label_y + 0.34, 0.0)
 	bubble.visible = false
 	add_child(bubble)
+	# Светящееся кольцо под ногами во время танца (скрыто в обычном режиме — 0 нагрузки)
+	dance_ring = MeshInstance3D.new()
+	dance_ring.name = "DanceRing"
+	var tor := TorusMesh.new()
+	tor.inner_radius = 0.56
+	tor.outer_radius = 0.65
+	tor.rings = 32
+	tor.ring_segments = 6
+	dance_ring.mesh = tor
+	dance_ring_mat = StandardMaterial3D.new()
+	dance_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dance_ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dance_ring_mat.albedo_color = Color(1.0, 0.80, 0.30, 0.72)
+	dance_ring_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	dance_ring.material_override = dance_ring_mat
+	dance_ring.position = Vector3(0.0, 0.04, 0.0)
+	dance_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dance_ring.visible = false
+	add_child(dance_ring)
 
 
 func _set_face(expr: String) -> void:
@@ -205,9 +235,16 @@ func _set_face(expr: String) -> void:
 
 
 func _show_bubble(emotion: String) -> void:
-	if not _bubble_tex.has(emotion):
-		_bubble_tex[emotion] = load("res://assets/textures/emotions/bubble_%s.png" % emotion)
-	bubble.texture = _bubble_tex[emotion]
+	var tex_id := emotion
+	if tex_id.begins_with("dance_"):
+		tex_id = "dance"
+	if not _bubble_tex.has(tex_id):
+		var path := "res://assets/textures/emotions/bubble_%s.png" % tex_id
+		if ResourceLoader.exists(path):
+			_bubble_tex[tex_id] = load(path)
+		else:
+			_bubble_tex[tex_id] = load("res://assets/textures/emotions/bubble_dance.png")
+	bubble.texture = _bubble_tex[tex_id]
 	bubble.visible = true
 	bubble.modulate = Color(1, 1, 1, 1)
 	_bubble_age = 0.0
@@ -371,10 +408,23 @@ func play_emotion(emotion: String) -> bool:
 	_set_face(EMOTION_EXPR[emotion])
 	_show_bubble(emotion)
 	if emote_overlay != null:
-		if emotion == "vibe":
-			emote_overlay.start()
+		if EmoteOverlay.is_overlay_dance(emotion):
+			emote_overlay.start(emotion)
 		else:
 			emote_overlay.stop()
+	if dance_ring != null:
+		var is_dance := emotion in DANCE_RING_IDS
+		dance_ring.visible = is_dance
+		_ring_time = 0.0
+		if is_dance and dance_ring_mat != null:
+			var col := Color(1.0, 0.80, 0.30, 0.72)
+			_ring_bpm = 122.0
+			if EmoteOverlay.DANCE_META.has(emotion):
+				var dm: Dictionary = EmoteOverlay.DANCE_META[emotion]
+				var ac: Color = dm.get("accent", col)
+				col = Color(ac.r, ac.g, ac.b, 0.78)
+				_ring_bpm = float(dm.get("bpm", 120.0))
+			dance_ring_mat.albedo_color = col
 	return true
 
 
@@ -388,6 +438,8 @@ func cancel_emotion(go_idle: bool = true) -> void:
 	_hide_bubble()
 	if emote_overlay != null:
 		emote_overlay.stop()
+	if dance_ring != null:
+		dance_ring.visible = false
 	if go_idle:
 		state = ""
 		_travel("idle")
@@ -402,6 +454,8 @@ func _finish_emotion() -> void:
 	_hide_bubble()
 	if emote_overlay != null:
 		emote_overlay.stop()
+	if dance_ring != null:
+		dance_ring.visible = false
 	land_timer = 0.0
 	state = ""
 	_travel("idle")
@@ -434,6 +488,10 @@ func _process(delta: float) -> void:
 				_travel("idle")
 	if emotion_active:
 		emotion_time_left -= delta
+		if dance_ring != null and dance_ring.visible:
+			_ring_time += delta
+			var pulse := 1.0 + 0.08 * sin(_ring_time * (_ring_bpm / 60.0) * TAU)
+			dance_ring.scale = Vector3(pulse, 1.0, pulse)
 		if emotion_time_left <= 0.0:
 			_finish_emotion()
 

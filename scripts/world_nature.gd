@@ -318,6 +318,14 @@ static func _commit_multimeshes(world: WorldBuilder, dict: Dictionary, meshes: D
 			mmi.name = "%s_%s_%s" % [prefix, key, species]
 			mmi.multimesh = mm
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if prefix == "Bushes":
+				mmi.visibility_range_end = 260.0
+				mmi.visibility_range_end_margin = 40.0
+				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			elif prefix == "Trees":
+				mmi.visibility_range_end = 640.0
+				mmi.visibility_range_end_margin = 60.0
+				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			chunk.add_child(mmi)
 
 

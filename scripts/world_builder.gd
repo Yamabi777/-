@@ -45,6 +45,8 @@ var parked_spots: Array = []
 var nav_spots: Array = []
 var built: bool = false
 var stream_radius: float = 610.0
+var _last_stream_pos: Vector3 = Vector3(1e9, 0, 1e9)
+var _last_stream_radius: float = -1.0
 var _chunk_stats: Dictionary = {}
 
 
@@ -215,6 +217,10 @@ func build_all(progress: Callable = Callable()) -> void:
 
 
 func update_streaming(pos: Vector3, force_all: bool = false) -> void:
+	if not force_all and _last_stream_radius == stream_radius and pos.distance_squared_to(_last_stream_pos) < 36.0:
+		return
+	_last_stream_pos = pos
+	_last_stream_radius = stream_radius
 	var pr := 0.0
 	if force_all:
 		pr = 1.0e9

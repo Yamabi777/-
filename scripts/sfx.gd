@@ -35,9 +35,9 @@ static func play_3d(parent: Node, sname: String, pos: Vector3, volume_db: float 
 	p.max_distance = max_dist
 	p.unit_size = 5.0
 	p.attenuation_filter_cutoff_hz = 9000.0
-	if parent != null and parent.is_inside_tree():
-		parent.add_child(p)
-	elif parent != null:
+	if AudioServer.get_bus_index("SFX") >= 0:
+		p.bus = "SFX"
+	if parent != null:
 		parent.add_child(p)
 	p.play()
 	if not looped:
@@ -53,6 +53,8 @@ static func play_ui(parent: Node, sname: String, volume_db: float = -8.0, pitch:
 	p.stream = st
 	p.volume_db = volume_db
 	p.pitch_scale = pitch
+	if AudioServer.get_bus_index("SFX") >= 0:
+		p.bus = "SFX"
 	parent.add_child(p)
 	p.finished.connect(p.queue_free)
 	p.play()

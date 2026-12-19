@@ -2,7 +2,9 @@
 setlocal
 set "ROOT=%~dp0"
 if "%GODOT_EXE%"=="" (
-  if exist "C:\Users\n8989\Desktop\Godot_v4.8-stable_win64.exe" (
+  if exist "C:\Users\igor\Desktop\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64.exe" (
+    set "GODOT_EXE=C:\Users\igor\Desktop\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64.exe"
+  ) else if exist "C:\Users\n8989\Desktop\Godot_v4.8-stable_win64.exe" (
     set "GODOT_EXE=C:\Users\n8989\Desktop\Godot_v4.8-stable_win64.exe"
   ) else (
     set "GODOT_EXE=godot"

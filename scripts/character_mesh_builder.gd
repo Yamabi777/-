@@ -236,7 +236,23 @@ static func build(data: CharacterData, skel: Skeleton3D, mi: MeshInstance3D) -> 
 			else:
 				col = bottom
 				kind = 2
-		colors[vi] = col
+		# лёгкое запечённое AO / градиент по высоте и складкам — модели выглядят объёмнее без нагрузки на GPU
+		var ao := 1.0
+		if bn == NECK_BONE:
+			ao *= 0.90
+		elif bn == HEAD_BONE and p.y < 0.745 and p.x > 0.0:
+			ao *= 0.91
+		elif bn.begins_with("thigh") and p.y > -0.06:
+			ao *= 0.91
+		elif bn.begins_with("shin") and p.y > -0.46:
+			ao *= 0.94
+		elif bn.begins_with("upper_arm") and absf(p.z) < 0.24:
+			ao *= 0.92
+		elif (bn == "spine" or bn == "spine.001") and p.y >= 0.03 and p.y <= 0.11:
+			ao *= 0.91
+		elif bn.begins_with("foot") and p.y < -0.94:
+			ao *= 0.88
+		colors[vi] = Color(col.r * ao, col.g * ao, col.b * ao, col.a)
 		if kind == 1:
 			verts[vi] = p + norms[vi] * loose_top
 		elif kind == 2:
@@ -259,6 +275,7 @@ static func build(data: CharacterData, skel: Skeleton3D, mi: MeshInstance3D) -> 
 	_build_hair(hair_style, accs, skel, data, hair, hair_l, hair_d, top, top_d, accent, white, black)
 	_build_shoes(accs, skel, data, acc_list, shoe, white)
 	_build_trims(accs, skel, data, acc_list, orig_verts, top, top_d, bottom, bot_d, accent, white, top_d)
+	_build_hero_details(accs, skel, data, accent, white)
 
 	var chest := _acc(accs, skel, CHEST_BONE)
 
@@ -356,9 +373,12 @@ static func build(data: CharacterData, skel: Skeleton3D, mi: MeshInstance3D) -> 
 	mat.resource_name = "CharacterVertexColor_%s" % data.character_id
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
-	mat.roughness = 0.84
+	mat.roughness = 0.78
 	mat.metallic = 0.0
-	mat.metallic_specular = 0.25
+	mat.metallic_specular = 0.34
+	mat.rim_enabled = true
+	mat.rim = 0.30
+	mat.rim_tint = 0.35
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mesh.surface_set_material(0, mat)
 	mi.mesh = mesh
@@ -589,6 +609,10 @@ static func _build_shoes(accs: Dictionary, skel: Skeleton3D, data: CharacterData
 		a.box(Vector3(0.064, -0.902, zc), Vector3(0.040, 0.010, 0.056), lace_col)
 		a.box(Vector3(0.086, -0.916, zc), Vector3(0.040, 0.010, 0.056), lace_col)
 		a.ring_b(Vector3(0.000, -0.897, zc), 0.056, 0.056, 0.016, 0.038, shoe.darkened(0.10), Basis.IDENTITY, 10)
+		# боковая полоса и язычок на пятке для выразительного силуэта
+		var stripe_col: Color = lace_col if not boot else shoe.darkened(0.24)
+		a.box(Vector3(0.048, -0.950, zc + 0.056 * side_s), Vector3(0.095, 0.014, 0.008), stripe_col, Vector3(0.0, 0.0, -0.14))
+		a.box(Vector3(-0.058, -0.912, zc), Vector3(0.016, 0.036, 0.034), stripe_col)
 		if boot:
 			var sh := _acc(accs, skel, "shin." + sfx)
 			sh.box(Vector3(0.000, -0.858, zc), Vector3(0.106, 0.095, 0.110), shoe)
@@ -689,6 +713,27 @@ static func _build_print_2020(chest: Acc, orig: PackedVector3Array, white: Color
 			chest.box(Vector3(fx, y0, zc + w * 0.5), Vector3(0.010, hgt, t), white)
 	chest.box(Vector3(fx, y0 - 0.085, 0.0), Vector3(0.010, 0.038, 0.046), red)
 	chest.box(Vector3(fx + 0.001, y0 - 0.085, 0.0), Vector3(0.010, 0.018, 0.022), white)
+
+
+static func _build_hero_details(accs: Dictionary, skel: Skeleton3D, data: CharacterData, accent: Color, white: Color) -> void:
+	# часы на левом запястье у Игоря и Димы
+	if data.character_id in ["igor", "dima"]:
+		var fore := Vector3(-0.009, 0.309, -0.372)
+		var hand := Vector3(0.031, 0.116, -0.509)
+		var d := (hand - fore).normalized()
+		var c := fore + (hand - fore) * 0.90
+		var fb := _acc(accs, skel, "forearm.L")
+		fb.ring_b(c, 0.046, 0.046, 0.013, 0.022, Color(0.10, 0.10, 0.11), Basis(Quaternion(Vector3.UP, d)), 10)
+		fb.box(c + Vector3(0.028, 0.004, -0.026), Vector3(0.014, 0.028, 0.028), Color(0.76, 0.78, 0.80))
+		fb.box(c + Vector3(0.032, 0.004, -0.026), Vector3(0.008, 0.020, 0.020), Color(0.12, 0.18, 0.24))
+	# спортивный браслет у Спартака
+	elif data.character_id == "spartak":
+		var fore_s := Vector3(-0.008, 0.309, 0.372)
+		var hand_s := Vector3(0.031, 0.116, 0.509)
+		var ds := (hand_s - fore_s).normalized()
+		var cs := fore_s + (hand_s - fore_s) * 0.88
+		var fbs := _acc(accs, skel, "forearm.R")
+		fbs.ring_b(cs, 0.044, 0.044, 0.012, 0.018, accent.lerp(white, 0.2), Basis(Quaternion(Vector3.UP, ds)), 10)
 
 
 static func _build_cardboard_box(accs: Dictionary, skel: Skeleton3D) -> void:
