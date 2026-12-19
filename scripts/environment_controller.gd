@@ -24,6 +24,7 @@ var _last_lamp_f: float = -1.0
 var _last_shadow_size: int = 2048
 var _env_update_acc: float = 0.0
 var _elev: float = 0.5
+var _fog_wave: float = 0.0
 
 
 func setup(w: WorldBuilder) -> void:
@@ -144,11 +145,66 @@ func _build_rain() -> void:
 
 	rain_player = AudioStreamPlayer.new()
 	rain_player.name = "RainSound"
-	rain_player.stream = Sfx.stream("rain_loop", true)
-	rain_player.volume_db = -12.0
-	if AudioServer.get_bus_index("Ambience") >= 0:
+	rain_player.stream = _make_soft_rain_stream()
+	rain_player.volume_db = -9.0
+	if AudioServer.get_bus_index("Rain") >= 0:
+		rain_player.bus = "Rain"
+	elif AudioServer.get_bus_index("Ambience") >= 0:
 		rain_player.bus = "Ambience"
 	add_child(rain_player)
+
+
+static func _make_soft_rain_stream() -> AudioStreamWAV:
+	# Мягкий натуральный шум дождя: розовый/коричневый фильтр + лёгкие капли (без резкого шипения)
+	var sr := 22050
+	var dur := 6.0
+	var n := int(sr * dur)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 44019
+	var b0 := 0.0
+	var b1 := 0.0
+	var b2 := 0.0
+	var lp := 0.0
+	var drop_env := 0.0
+	var drop_phase := 0.0
+	var drop_freq := 900.0
+	var fade := int(sr * 0.25)
+	for i in n:
+		var white := rng.randf_range(-1.0, 1.0)
+		b0 = 0.997 * b0 + white * 0.029
+		b1 = 0.985 * b1 + white * 0.032
+		b2 = 0.950 * b2 + white * 0.048
+		var pink := (b0 + b1 + b2 + white * 0.04) * 0.45
+		# мягкий low-pass чтобы убрать колючие высокие частоты
+		lp += 0.16 * (pink - lp)
+		# редкие тихие капли по листьям
+		if rng.randf() < 0.0022:
+			drop_env = rng.randf_range(0.06, 0.16)
+			drop_freq = rng.randf_range(650.0, 1450.0)
+		var drop := sin(drop_phase) * drop_env
+		drop_phase += TAU * drop_freq / float(sr)
+		drop_env *= 0.996
+		var s := clampf(lp + drop * 0.28, -0.95, 0.95)
+		# бесшовное зацикливание по краям
+		var w := 1.0
+		if i < fade:
+			w = float(i) / float(fade)
+		elif i > n - fade:
+			w = float(n - i) / float(fade)
+		var sample := int(round(s * (0.65 + 0.35 * w) * 32767.0))
+		data[i * 2] = sample & 0xFF
+		data[i * 2 + 1] = (sample >> 8) & 0xFF
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sr
+	wav.stereo = false
+	wav.data = data
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = fade
+	wav.loop_end = n - fade
+	return wav
 
 
 func apply_graphics_settings() -> void:
@@ -208,14 +264,15 @@ func set_time(hours: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_fog_wave += delta * 0.16
 	var s: float = SPEEDS[speed_idx]
 	if s > 0.0:
 		time_of_day = fposmod(time_of_day + delta * s * 24.0 / (DAY_MINUTES * 60.0), 24.0)
-		_env_update_acc += delta
-		# Обновляем небо/туман/фонари ~12.5 Гц (для 9-минутных суток визуально плавно, но сильно снижает нагрузку)
-		if _env_update_acc >= 0.08 or s >= 16.0:
-			_env_update_acc = 0.0
-			_apply_time(false)
+	_env_update_acc += delta
+	# Обновляем небо/туман/фонари ~10 Гц чтобы туман плавно дышал и наступал
+	if _env_update_acc >= 0.10 or s >= 16.0:
+		_env_update_acc = 0.0
+		_apply_time(false)
 	if raining and rain_particles != null:
 		var fc := Vector3.ZERO
 		if focus_node != null and is_instance_valid(focus_node):
@@ -268,8 +325,12 @@ func _apply_time(force_lamps: bool = false) -> void:
 	if raining:
 		fog = fog.lerp(Color(0.48, 0.51, 0.54), 0.5)
 	env.fog_light_color = fog
-	env.fog_density = 0.0062 if raining else lerpf(0.0016, 0.0020, d) + dusk * 0.0005
-	env.fog_sky_affect = 0.32 + 0.35 * rain_f
+	var morning_mist := smoothstep(4.5, 6.2, time_of_day) * (1.0 - smoothstep(7.8, 10.2, time_of_day))
+	var evening_mist := smoothstep(17.5, 19.8, time_of_day) * (1.0 - smoothstep(22.0, 23.8, time_of_day))
+	var wave := 0.5 + 0.5 * sin(_fog_wave)
+	var base_fog := lerpf(0.0022, 0.0012, d) + morning_mist * 0.0026 + evening_mist * 0.0018 + dusk * 0.0007
+	env.fog_density = (0.0052 + 0.0014 * wave) if raining else (base_fog + 0.0006 * wave)
+	env.fog_sky_affect = 0.36 + 0.28 * rain_f + 0.14 * morning_mist
 
 	var lamp_f := clampf((0.12 - _elev) / 0.14, 0.0, 1.0)
 	_lamp_factor = lamp_f

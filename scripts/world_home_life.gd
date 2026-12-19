@@ -197,6 +197,9 @@ static func build(world: WorldBuilder) -> void:
 			if _place_yard_item(world, ctx, mb, item, center, basis, w, d, rng, placed):
 				done += 1
 
+		# --- забор вокруг частного дома (профнастил / штакетник + столбы + калитка) ---
+		_add_yard_fence(world, mb, center, basis, front, w, d, id, wall_h)
+
 	# ---------- коммит батчей ----------
 	for key in batches.keys():
 		var coords2: PackedStringArray = String(key).split("_")
@@ -526,6 +529,67 @@ static func _batch(batches: Dictionary, key: String) -> MeshBatch:
 	if not batches.has(key):
 		batches[key] = MeshBatch.new()
 	return batches[key]
+
+
+static func _add_yard_fence(world: WorldBuilder, mb: MeshBatch, center: Vector3, basis: Basis, front: String, w: float, d: float, id: int, wall_h: float) -> void:
+	# Не ставим заборы на многоквартирных домах или слишком узких постройках
+	if wall_h > 7.2 or w < 5.0 or d < 5.0 or w > 24.0 or d > 24.0:
+		return
+	var style := id % 4
+	var panel_mat: Material
+	var post_mat: Material = world.extra_mats["metal_dark"]
+	var cap_mat: Material = world.extra_mats["concrete"]
+	var fence_h := 1.68
+	match style:
+		0:
+			panel_mat = MatLib.flat_material(Color(0.18, 0.36, 0.25), 0.52, 0.35) # зелёный профнастил
+		1:
+			panel_mat = MatLib.flat_material(Color(0.32, 0.20, 0.14), 0.54, 0.32) # шоколадный профнастил
+			post_mat = world.facade_mats["brick_red"]
+		2:
+			panel_mat = MatLib.flat_material(Color(0.58, 0.41, 0.25), 0.85)       # деревянный штакетник
+			post_mat = world.extra_mats["concrete"]
+			fence_h = 1.42
+		_:
+			panel_mat = MatLib.flat_material(Color(0.40, 0.18, 0.18) if id % 8 == 3 else Color(0.18, 0.28, 0.42), 0.52, 0.35)
+			post_mat = world.facade_mats["brick_light"]
+	var front_len := w if front in ["nz", "pz"] else d
+	var side_len := d if front in ["nz", "pz"] else w
+	var pad_f := 2.85
+	var pad_s := 2.15
+	var dist_f := side_len * 0.5 + pad_f
+	var half_span := front_len * 0.5 + pad_s
+	var gate_half := 1.25
+	# проверяем что линия переднего забора не вылезает на проезжую часть
+	var out_l := _front_vec(front)
+	var gate_w := center + basis * (out_l * dist_f)
+	var nr := world.nearest_road_point(gate_w.x, gate_w.z)
+	if float(nr.get("dist", 99.0)) < float(nr.get("width", 6.0)) * 0.5 + 1.3:
+		dist_f = side_len * 0.5 + 1.55
+		gate_w = center + basis * (out_l * dist_f)
+		nr = world.nearest_road_point(gate_w.x, gate_w.z)
+		if float(nr.get("dist", 99.0)) < float(nr.get("width", 6.0)) * 0.5 + 0.9:
+			return
+	# --- передний забор с проёмом для калитки/ворот ---
+	for sgn in [-1.0, 1.0]:
+		var seg_len := half_span - gate_half
+		if seg_len < 0.8:
+			continue
+		var seg_mid := float(sgn) * (gate_half + seg_len * 0.5)
+		_fbox(mb, center, basis, front, dist_f, seg_mid, fence_h * 0.5 + 0.08, seg_len, fence_h - 0.14, 0.07, panel_mat)
+		_fbox(mb, center, basis, front, dist_f, seg_mid, 0.09, seg_len, 0.18, 0.14, world.extra_mats["concrete"])
+		# крайние и воротные столбы
+		for px in [float(sgn) * gate_half, float(sgn) * half_span]:
+			_fbox(mb, center, basis, front, dist_f, px, fence_h * 0.5 + 0.08, 0.24, fence_h + 0.12, 0.24, post_mat)
+			_fbox(mb, center, basis, front, dist_f, px, fence_h + 0.17, 0.30, 0.08, 0.30, cap_mat)
+	# декоративная поперечина калитки (низкая открытая створка для узнаваемости)
+	_fbox(mb, center, basis, front, dist_f, -gate_half + 0.45, fence_h * 0.46, 0.86, fence_h * 0.82, 0.05, world.extra_mats["metal_dark"])
+	# --- короткие боковые крылья забора (не перекрывая соседние дворы) ---
+	var wing_len := minf(side_len * 0.65 + pad_f, 7.5)
+	for sgn in [-1.0, 1.0]:
+		var wing_mid_dist := dist_f - wing_len * 0.5
+		_fbox(mb, center, basis, front, wing_mid_dist, float(sgn) * half_span, fence_h * 0.5 + 0.08, 0.07, fence_h - 0.14, wing_len, panel_mat)
+		_fbox(mb, center, basis, front, dist_f - wing_len, float(sgn) * half_span, fence_h * 0.5 + 0.08, 0.22, fence_h + 0.08, 0.22, post_mat)
 
 
 static func _front_vec(front: String) -> Vector3:

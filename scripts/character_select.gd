@@ -10,7 +10,7 @@ signal net_hero_changed(character_id: String)
 signal settings_changed
 signal copy_ip_requested
 
-const HEROES := ["igor", "eldar", "pgf", "dima", "spartak", "narych", "nikita"]
+const HEROES := ["igor", "eldar", "pgf", "dima", "spartak", "narych", "nikita", "denis"]
 const DESCRIPTIONS := {
 	"igor": "Игорь — короткие каштановые волосы, терракотово-коричневый лонгслив, джинсы с серым камуфляжным рисунком. Серьёзный. Приём: точный прямой удар.",
 	"eldar": "Эльдар — тёмные кудри, чёрный бомбер с нашивками, под ним чёрная футболка, чёрные штаны и картонная коробка в руке. Весёлый заводила. Приём: удар коробкой.",
@@ -19,6 +19,7 @@ const DESCRIPTIONS := {
 	"spartak": "Спартак — худощавый, прямые русые волосы до плеч с пробором, серая оверсайз-футболка, серые клетчатые шорты до колен, босиком. Расслабленный. Приём: подкат-скольжение.",
 	"narych": "Нарыч — худой, чёрная зип-толстовка с капюшоном на голове, лицо в тени, чёрные джинсы и кроссовки. Молчаливый одиночка. Приём: скрытность и удар из тени.",
 	"nikita": "Никита — длинные тёмно-каштановые волнистые волосы до плеч, чёрная оверсайз-футболка со спущенными плечами, тёмно-синие шорты, босиком. Флегматичный силач. Приём: захват и бросок.",
+	"denis": "Денис ★ — СЕКРЕТНЫЙ ГЕРОЙ! Оливковый бомбер, тёмные джинсы, белые кроссовки. Чтобы открыть: найди Дениса на улице Кизилова в Отрадной!",
 }
 
 var selected_id: String = "igor"
@@ -152,9 +153,11 @@ func _build_ui() -> void:
 		if d == null:
 			continue
 		var b := Button.new()
-		b.text = d.display_name
+		var is_locked: bool = String(hid) == "denis" and not bool(GameSettings.get_val("unlocked_denis"))
+		b.text = (d.display_name + "  🔒 (ул. Кизилова)") if is_locked else (d.display_name + ("  ★" if hid == "denis" else ""))
+		b.disabled = is_locked
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(0, 38)
+		b.custom_minimum_size = Vector2(0, 34)
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_size_override("font_size", 16)
 		b.add_theme_color_override("font_color", UiTheme.TEXT_MAIN)

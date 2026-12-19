@@ -22,8 +22,12 @@ const DEFAULTS := {
 	"vol_master": 0.9,
 	"vol_sfx": 0.9,
 	"vol_ambience": 0.85,
-	"vol_music": 0.75,
+	"vol_rain": 0.65,
+	"vol_music": 0.65,
+	"music_enabled": true,
 	"muted": false,
+	# Прогресс / секреты
+	"unlocked_denis": false,
 	# Управление и игра
 	"mouse_sens": 1.0,
 	"invert_y": false,
@@ -59,7 +63,7 @@ static func ensure_audio_buses() -> void:
 	if _buses_ready:
 		return
 	_buses_ready = true
-	for bus_name in ["SFX", "Ambience", "Music"]:
+	for bus_name in ["SFX", "Ambience", "Rain", "Music"]:
 		if AudioServer.get_bus_index(bus_name) == -1:
 			var idx := AudioServer.get_bus_count()
 			AudioServer.add_bus(idx)
@@ -142,7 +146,9 @@ static func apply_audio() -> void:
 	_set_bus_vol("Master", float(_data.get("vol_master", 0.9)), muted)
 	_set_bus_vol("SFX", float(_data.get("vol_sfx", 0.9)), muted)
 	_set_bus_vol("Ambience", float(_data.get("vol_ambience", 0.85)), muted)
-	_set_bus_vol("Music", float(_data.get("vol_music", 0.75)), muted)
+	_set_bus_vol("Rain", float(_data.get("vol_rain", 0.65)), muted)
+	var music_on := bool(_data.get("music_enabled", true))
+	_set_bus_vol("Music", float(_data.get("vol_music", 0.65)) if music_on else 0.0, muted)
 
 
 static func _set_bus_vol(bus_name: String, lin: float, muted: bool) -> void:

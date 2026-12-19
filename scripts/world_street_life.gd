@@ -490,7 +490,7 @@ static func _perimeter_details(world: WorldBuilder) -> void:
 			var q1 := p0 + dir * w2
 			var q2 := p1 + dir * w2
 			var q3 := p1 - dir * w2
-			mb.add_quad(Vector3(q0.x, 0.015, q0.y), Vector3(q1.x, 0.015, q1.y), Vector3(q2.x, 0.015, q2.y), Vector3(q3.x, 0.015, q3.y), white_paint, Vector3.UP)
+			mb.add_quad(Vector3(q0.x, 0.024, q0.y), Vector3(q1.x, 0.024, q1.y), Vector3(q2.x, 0.024, q2.y), Vector3(q3.x, 0.024, q3.y), white_paint, Vector3.UP)
 		# стойка знака перехода на обочине
 		var sp := center + normal * (rw * 0.5 + 1.15)
 		if world.is_clear_of_buildings(sp.x, sp.y, 0.6):

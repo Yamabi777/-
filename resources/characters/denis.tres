@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/character_data.gd" id="1_char"]
+
+[resource]
+script = ExtResource("1_char")
+character_id = "denis"
+display_name = "Денис"
+subtitle = "Секретный герой · оливковый бомбер · тёмные джинсы"
+model_scene = null
+model_note = "male_base_mesh.glb (56 костей Rigify) + vertex-color внешность (CharacterMeshBuilder)"
+height_scale = 0.96
+shoulder_scale = 1.04
+skin_color = Color(0.84, 0.65, 0.54, 1)
+hair_color = Color(0.16, 0.12, 0.09, 1)
+top_color = Color(0.24, 0.34, 0.22, 1)
+bottom_color = Color(0.14, 0.17, 0.24, 1)
+accent_color = Color(0.88, 0.72, 0.30, 1)
+shoe_color = Color(0.92, 0.91, 0.87, 1)
+hair_style = "short"
+outfit_style = "bomber"
+accessories = PackedStringArray()
+is_hero = true
+emote_names = PackedStringArray("joy", "sad", "angry", "surprise", "laugh", "greet", "dance", "bow")

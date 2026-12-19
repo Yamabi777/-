@@ -464,6 +464,17 @@ func _spawn_npcs() -> void:
 		n.setup(world, d, nav_spots, pos, float(loc["r"]), float(loc["sp"]), 200 + li)
 		npcs.append(n)
 
+	# секретный NPC: Денис гуляет по реальной улице Кизилова (разблокирует героя!)
+	if selected_hero != "denis":
+		var denis_d: CharacterData = load("res://resources/characters/denis.tres")
+		if denis_d != null:
+			var d_pos := Vector3(-765.0, 0.05, -1010.0)
+			var dn := NpcWalker.new()
+			add_child(dn)
+			dn.is_secret_npc = true
+			dn.setup(world, denis_d, [d_pos, Vector3(-720.0, 0.05, -1025.0), Vector3(-810.0, 0.05, -995.0)], d_pos, 48.0, 1.15, 777)
+			npcs.append(dn)
+
 
 func _is_water(x: float, z: float) -> bool:
 	for pv in _water_polys:
@@ -557,6 +568,66 @@ func _build_ambience() -> void:
 	audio_birds = _make_loop("ambient_birds", -24.0)
 	audio_city = _make_loop("ambient_city", -30.0)
 	audio_river = _make_loop("ambient_river", -60.0)
+	_build_ambient_music()
+
+
+func _build_ambient_music() -> void:
+	# Спокойный атмосферный фон (мягкие гитарные/пэд аккорды Am — F — C — G на шине Music)
+	var mp := AudioStreamPlayer.new()
+	mp.name = "AmbientMusic"
+	mp.stream = _make_ambient_music_stream()
+	mp.volume_db = -16.0
+	if AudioServer.get_bus_index("Music") >= 0:
+		mp.bus = "Music"
+	add_child(mp)
+	mp.play()
+
+
+static func _make_ambient_music_stream() -> AudioStreamWAV:
+	var sr := 22050
+	var chord_dur := 4.0
+	var chords := [
+		[220.0, 261.63, 329.63, 440.0], # Am
+		[174.61, 220.0, 261.63, 349.23], # F
+		[196.0, 261.63, 329.63, 392.0],  # C
+		[196.0, 246.94, 293.66, 392.0],  # G
+	]
+	var total_dur := chord_dur * float(chords.size())
+	var n := int(sr * total_dur)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var fade := int(sr * 0.35)
+	for i in n:
+		var t := float(i) / float(sr)
+		var ci := int(t / chord_dur) % chords.size()
+		var ct := fmod(t, chord_dur)
+		var ch: Array = chords[ci]
+		var pad_env := sin(clampf(ct / chord_dur, 0.0, 1.0) * PI)
+		var sig := 0.0
+		for fi in ch.size():
+			var f := float(ch[fi])
+			# мягкий тёплый пэд + лёгкий перебор нот
+			var pluck_t := maxf(0.0, ct - float(fi) * 0.42)
+			var pluck_env := exp(-pluck_t * 1.45) if ct >= float(fi) * 0.42 else 0.0
+			sig += sin(TAU * f * t) * (0.10 * pad_env + 0.14 * pluck_env)
+			sig += sin(TAU * f * 0.5 * t) * 0.05 * pad_env
+		var w := 1.0
+		if i < fade:
+			w = float(i) / float(fade)
+		elif i > n - fade:
+			w = float(n - i) / float(fade)
+		var sample := int(round(clampf(sig * w, -0.92, 0.92) * 32767.0))
+		data[i * 2] = sample & 0xFF
+		data[i * 2 + 1] = (sample >> 8) & 0xFF
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sr
+	wav.stereo = false
+	wav.data = data
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = n
+	return wav
 
 
 func _water_distance(pos: Vector2) -> float:

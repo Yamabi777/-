@@ -65,6 +65,9 @@ var last_hit_target: Node = null
 var _combo_reset: float = 0.0
 var _attack_hit_done: bool = false
 var _attack_queued: bool = false
+var hp: float = 100.0
+var max_hp: float = 100.0
+var _hurt_cd: float = 0.0
 
 
 func setup(world_ref: WorldBuilder, character: CharacterData) -> void:
@@ -109,8 +112,8 @@ func setup(world_ref: WorldBuilder, character: CharacterData) -> void:
 	camera = Camera3D.new()
 	camera.name = "PlayerCamera"
 	camera.fov = 68.0
-	camera.near = 0.08
-	camera.far = 1500.0
+	camera.near = 0.16
+	camera.far = 3400.0
 	camera.current = true
 	spring.add_child(camera)
 	piv.rotation.y = yaw
@@ -119,6 +122,30 @@ func setup(world_ref: WorldBuilder, character: CharacterData) -> void:
 
 	global_position = _spawn
 	_was_on_floor = true
+
+
+func take_damage(amount: float, from_pos: Vector3) -> void:
+	if _hurt_cd > 0.0 or controlled_vehicle != null or riding_vehicle != null:
+		return
+	_hurt_cd = 0.45
+	hp = maxf(0.0, hp - amount)
+	var d := Vector3(global_position.x - from_pos.x, 0.0, global_position.z - from_pos.z)
+	if d.length_squared() > 0.01:
+		d = d.normalized()
+		velocity.x += d.x * 3.4
+		velocity.z += d.z * 3.4
+	Sfx.play_3d(self, "punch_hit", Vector3(0, 1.0, 0), -2.0, 0.92, 20.0)
+	if rig != null:
+		rig.play_hit(false)
+	var h := get_tree().get_first_node_in_group("hud") if is_inside_tree() else null
+	if hp <= 0.0:
+		hp = max_hp
+		global_position = _spawn
+		velocity = Vector3.ZERO
+		if h != null and h.has_method("toast"):
+			h.call("toast", "Тебя нокаутировали! Очнулся у парка.")
+	elif h != null and h.has_method("toast"):
+		h.call("toast", "Получил сдачи! Здоровье: %d%%" % int(round(hp)))
 
 
 func apply_control_settings() -> void:
@@ -202,6 +229,10 @@ func _read_move_input() -> Vector2:
 
 
 func _physics_process(delta: float) -> void:
+	if _hurt_cd > 0.0:
+		_hurt_cd -= delta
+	elif hp < max_hp:
+		hp = minf(max_hp, hp + 2.2 * delta)
 	if not active:
 		return
 	if controlled_vehicle != null:

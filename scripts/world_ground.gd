@@ -14,6 +14,7 @@ static func build(world: WorldBuilder) -> void:
 	root.name = "Ground"
 	world.add_child(root)
 	_build_ground_mesh(world, root)
+	_build_hills(world, root)
 	_build_water(world, root)
 	_build_overlays(world, root)
 	_build_streams(world, root)
@@ -157,16 +158,16 @@ static func _build_ground_mesh(world: WorldBuilder, root: Node3D) -> void:
 					var a: Vector2 = piece[idx[k]]
 					var b: Vector2 = piece[idx[k + 1]]
 					var c: Vector2 = piece[idx[k + 2]]
-					mb.add_triangle(Vector3(a.x, -0.02, a.y), Vector3(b.x, -0.02, b.y), Vector3(c.x, -0.02, c.y), land_mat, Vector3.UP)
+					mb.add_triangle(Vector3(a.x, -0.04, a.y), Vector3(b.x, -0.04, b.y), Vector3(c.x, -0.04, c.y), land_mat, Vector3.UP)
 	mb.commit(tex_root, "LandMesh", false)
 	# Дальняя земля (кольцо вокруг игровой зоны) — 4 больших квада
 	var far := MeshBatch.new()
 	var far_mat: Material = MatLib.world_material("grass", Color(0.72, 0.86, 0.62), 0.05, 1.0)
-	var fx0 := -2600.0
-	var fz0 := -2600.0
-	var fx1 := 2600.0
-	var fz1 := 2600.0
-	var fy := -0.06
+	var fx0 := -3400.0
+	var fz0 := -3400.0
+	var fx1 := 3400.0
+	var fz1 := 3400.0
+	var fy := -0.09
 	far.add_quad(Vector3(fx0, fy, fz0), Vector3(fx1, fy, fz0), Vector3(fx1, fy, z0), Vector3(fx0, fy, z0), far_mat, Vector3.UP)
 	far.add_quad(Vector3(fx0, fy, z1), Vector3(fx1, fy, z1), Vector3(fx1, fy, fz1), Vector3(fx0, fy, fz1), far_mat, Vector3.UP)
 	far.add_quad(Vector3(fx0, fy, z0), Vector3(x0, fy, z0), Vector3(x0, fy, z1), Vector3(fx0, fy, z1), far_mat, Vector3.UP)
@@ -222,30 +223,75 @@ static func _build_water(world: WorldBuilder, root: Node3D) -> void:
 	mb_water.commit(water_root, "WaterSurface", false)
 
 
+static func _build_hills(world: WorldBuilder, root: Node3D) -> void:
+	# Плавные предгорья и холмы вокруг станицы Отрадной (силуэты на горизонте в тумане)
+	var hills_root := Node3D.new()
+	hills_root.name = "Foothills"
+	root.add_child(hills_root)
+	var mb := MeshBatch.new()
+	var inner_mat: Material = MatLib.world_material("grass", Color(0.46, 0.62, 0.44), 0.02, 1.0)
+	var outer_mat: Material = MatLib.world_material("grass", Color(0.38, 0.52, 0.46), 0.015, 1.0)
+	var ridge_mat: Material = MatLib.world_material("grass", Color(0.44, 0.52, 0.58), 0.01, 1.0)
+	var rings := [
+		{"r": 1900.0, "w": 640.0, "h": 54.0, "seg": 72, "phase": 0.4, "mat": inner_mat},
+		{"r": 2480.0, "w": 780.0, "h": 110.0, "seg": 80, "phase": 1.9, "mat": outer_mat},
+		{"r": 3080.0, "w": 920.0, "h": 175.0, "seg": 88, "phase": 3.7, "mat": ridge_mat},
+	]
+	for rg in rings:
+		var r_mid := float(rg["r"])
+		var rw := float(rg["w"])
+		var mh := float(rg["h"])
+		var seg := int(rg["seg"])
+		var ph := float(rg["phase"])
+		var mat: Material = rg["mat"]
+		var r_in := r_mid - rw * 0.5
+		var r_out := r_mid + rw * 0.5
+		for i in seg:
+			var a0 := TAU * float(i) / float(seg)
+			var a1 := TAU * float(i + 1) / float(seg)
+			var h0 := mh * (0.50 + 0.28 * sin(a0 * 3.0 + ph) + 0.16 * cos(a0 * 5.0 - ph))
+			var h1 := mh * (0.50 + 0.28 * sin(a1 * 3.0 + ph) + 0.16 * cos(a1 * 5.0 - ph))
+			if sin(a0) > 0.0:
+				h0 *= 1.0 + 0.35 * sin(a0)
+			if sin(a1) > 0.0:
+				h1 *= 1.0 + 0.35 * sin(a1)
+			var p_in0 := Vector3(cos(a0) * r_in, -0.5, sin(a0) * r_in)
+			var p_in1 := Vector3(cos(a1) * r_in, -0.5, sin(a1) * r_in)
+			var p_top0 := Vector3(cos(a0) * r_mid, h0, sin(a0) * r_mid)
+			var p_top1 := Vector3(cos(a1) * r_mid, h1, sin(a1) * r_mid)
+			var p_out0 := Vector3(cos(a0) * r_out, -0.5, sin(a0) * r_out)
+			var p_out1 := Vector3(cos(a1) * r_out, -0.5, sin(a1) * r_out)
+			# внутренний склон лицом к центру станицы
+			mb.add_quad(p_in0, p_top0, p_top1, p_in1, mat, Vector3.UP)
+			# внешний склон (чтобы с любого ракурса не было щелей)
+			mb.add_quad(p_top0, p_out0, p_out1, p_top1, mat, Vector3.UP)
+	mb.commit(hills_root, "KubanHills", false)
+
+
 static func _build_overlays(world: WorldBuilder, root: Node3D) -> void:
 	var mb := MeshBatch.new()
 	# парк
 	var park_mat: Material = world.extra_mats["grass_lawn"]
 	for p in world.data["parks"]:
-		add_polygon_flat(mb, p["pts"], -0.011, park_mat)
+		add_polygon_flat(mb, p["pts"], -0.026, park_mat)
 	# луга, спортплощадки, газоны
 	for g in world.data["grass"]:
 		var k: String = g.get("kind", "grass")
 		var mat: Material = park_mat if k in ["grass", "meadow", "garden"] else world.extra_mats["ground"]
-		add_polygon_flat(mb, g["pts"], -0.010, mat)
+		add_polygon_flat(mb, g["pts"], -0.020, mat)
 	# леса — слегка затемнённая подложка
 	var forest_mat: Material = MatLib.world_material("grass", Color(0.62, 0.78, 0.56), 0.11, 1.0)
 	for f in world.data["forests"]:
-		add_polygon_flat(mb, f["pts"], -0.009, forest_mat)
+		add_polygon_flat(mb, f["pts"], -0.015, forest_mat)
 	# пляжи и промзона
 	for b in world.data["beaches"]:
-		add_polygon_flat(mb, b["pts"], -0.008, world.extra_mats["sand"])
+		add_polygon_flat(mb, b["pts"], -0.010, world.extra_mats["sand"])
 	for ind in world.data["industrial"]:
 		add_polygon_flat(mb, ind["pts"], -0.008, world.extra_mats["concrete_dark"])
 	# поля
 	for fld in FIELD_RECTS:
 		var r: Array = fld["rect"]
-		add_polygon_flat(mb, [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]], -0.007, world.extra_mats["soil_field"])
+		add_polygon_flat(mb, [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]], -0.005, world.extra_mats["soil_field"])
 	mb.commit(root, "LandUseOverlays", false)
 
 

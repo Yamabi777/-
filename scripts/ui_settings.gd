@@ -38,8 +38,11 @@ var _sfx_slider: HSlider
 var _sfx_lbl: Label
 var _amb_slider: HSlider
 var _amb_lbl: Label
+var _rain_slider: HSlider
+var _rain_lbl: Label
 var _music_slider: HSlider
 var _music_lbl: Label
+var _music_chk: CheckBox
 var _mute_chk: CheckBox
 
 var _sens_slider: HSlider
@@ -333,12 +336,21 @@ func _build_audio_tab() -> void:
 		GameSettings.apply_audio()
 	)
 
-	var am := _slider_row(v, "Атмосфера (ветер, птицы, река)", 0.0, 1.0, 0.02)
+	var am := _slider_row(v, "Природа (птицы, ветер, река)", 0.0, 1.0, 0.02)
 	_amb_slider = am[0]; _amb_lbl = am[1]
 	_amb_slider.value_changed.connect(func(val: float):
 		if _syncing: return
 		GameSettings.set_val("vol_ambience", val)
 		_amb_lbl.text = "%d%%" % int(round(val * 100.0))
+		GameSettings.apply_audio()
+	)
+
+	var rn := _slider_row(v, "Дождь (мягкий, отдельно от птиц)", 0.0, 1.0, 0.02)
+	_rain_slider = rn[0]; _rain_lbl = rn[1]
+	_rain_slider.value_changed.connect(func(val: float):
+		if _syncing: return
+		GameSettings.set_val("vol_rain", val)
+		_rain_lbl.text = "%d%%" % int(round(val * 100.0))
 		GameSettings.apply_audio()
 	)
 
@@ -350,6 +362,15 @@ func _build_audio_tab() -> void:
 		_music_lbl.text = "%d%%" % int(round(val * 100.0))
 		GameSettings.apply_audio()
 	)
+
+	_music_chk = CheckBox.new()
+	_music_chk.text = "Фоновая музыка (спокойная гитара)"
+	_music_chk.toggled.connect(func(on: bool):
+		if _syncing: return
+		GameSettings.set_val("music_enabled", on)
+		GameSettings.apply_audio()
+	)
+	v.add_child(_music_chk)
 
 	_mute_chk = CheckBox.new()
 	_mute_chk.text = "Полностью отключить звук"
@@ -460,8 +481,11 @@ func _sync_from_settings() -> void:
 	_sfx_slider.value = vs; _sfx_lbl.text = "%d%%" % int(round(vs * 100.0))
 	var va := float(GameSettings.get_val("vol_ambience"))
 	_amb_slider.value = va; _amb_lbl.text = "%d%%" % int(round(va * 100.0))
+	var vr := float(GameSettings.get_val("vol_rain"))
+	_rain_slider.value = vr; _rain_lbl.text = "%d%%" % int(round(vr * 100.0))
 	var vu := float(GameSettings.get_val("vol_music"))
 	_music_slider.value = vu; _music_lbl.text = "%d%%" % int(round(vu * 100.0))
+	_music_chk.button_pressed = bool(GameSettings.get_val("music_enabled"))
 	_mute_chk.button_pressed = bool(GameSettings.get_val("muted"))
 
 	var ms := float(GameSettings.get_val("mouse_sens"))

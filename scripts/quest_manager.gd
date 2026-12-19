@@ -46,6 +46,7 @@ func setup(world: WorldBuilder, player: Player, hud: GameHud) -> void:
 		{"id": "memorial", "title": "Вечный огонь", "desc": "Загляни к мемориалу в парке «Софора»", "pos": wm, "reward": 100, "done": false},
 		{"id": "church", "title": "Храм (1866 г.)", "desc": "Посети Храм Рождества Пресвятой Богородицы", "pos": ch, "reward": 150, "done": false},
 		{"id": "river", "title": "На берег Урупа", "desc": "Доберёмся до реки Уруп или моста", "pos": urup, "reward": 120, "done": false},
+		{"id": "secret_denis", "title": "Секрет: Денис", "desc": "Найди Дениса на улице Кизилова (откроет героя!)", "pos": Vector3(-765.0, 0.0, -1010.0), "reward": 300, "done": bool(GameSettings.get_val("unlocked_denis"))},
 	]
 	_emit_ui(Vector3(-72.0, 0.0, 355.0))
 
@@ -152,6 +153,23 @@ func _process(delta: float) -> void:
 			var sq: Vector3 = tasks[0]["pos"]
 			if Vector2(pos.x - sq.x, pos.z - sq.z).length() < 68.0:
 				_complete("square_dance")
+
+	# 7. Секретный квест: найти Дениса на ул. Кизилова -> разблокировка героя!
+	if tasks.size() > 6 and not bool(tasks[6]["done"]):
+		var dp: Vector3 = tasks[6]["pos"]
+		var main_node2 := get_parent()
+		if main_node2 != null and main_node2.get("npcs") != null:
+			for n in main_node2.get("npcs"):
+				var w := n as NpcWalker
+				if w != null and w.rig != null and w.rig.data != null and w.rig.data.character_id == "denis":
+					dp = w.global_position
+					tasks[6]["pos"] = dp
+					break
+		if Vector2(pos.x - dp.x, pos.z - dp.z).length() < 10.0:
+			GameSettings.set_val("unlocked_denis", true, true)
+			_complete("secret_denis")
+			if _hud != null:
+				_hud.toast("★ СЕКРЕТНЫЙ ГЕРОЙ «ДЕНИС» РАЗБЛОКИРОВАН В МЕНЮ!")
 
 	_emit_ui(pos)
 

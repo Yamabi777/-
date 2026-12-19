@@ -268,8 +268,8 @@ func _build_camera() -> void:
 	cam = Camera3D.new()
 	cam.name = "VehicleCamera"
 	cam.fov = 70.0
-	cam.near = 0.10
-	cam.far = 1800.0
+	cam.near = 0.16
+	cam.far = 3400.0
 	cam.top_level = true
 	cam.current = false
 	add_child(cam)
@@ -469,6 +469,20 @@ func _physics_process(delta: float) -> void:
 	if steering_wheel != null:
 		steering_wheel.rotation.z = lerp_angle(steering_wheel.rotation.z, -steering * 2.6, clampf(delta * 10.0, 0.0, 1.0))
 	_update_model_wheels(steering, fwd_speed, delta)
+
+	# --- сбивание прохожих при движении ---
+	if absf(spd_kmh) > 10.0 and is_inside_tree():
+		var car_pos := global_position
+		var hit_vel := linear_velocity
+		for n in get_tree().get_nodes_in_group("npc_walkers"):
+			var w := n as NpcWalker
+			if w == null or w.ko_active or w._car_hit_cd > 0.0:
+				continue
+			var d_xz := Vector2(w.global_position.x - car_pos.x, w.global_position.z - car_pos.z)
+			if d_xz.length_squared() < 2.15 * 2.15 and absf(w.global_position.y - car_pos.y) < 1.8:
+				var forward_dir := -global_transform.basis.z
+				var push := hit_vel + forward_dir * 4.0
+				w.hit_by_vehicle(push, absf(spd_kmh))
 
 	if engine_player != null and engine_player.stream != null:
 		var rpm_f := clampf(absf(spd_kmh) / top_speed_kmh, 0.0, 1.0)
