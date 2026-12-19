@@ -35,6 +35,19 @@ const STREETVIEW_OVERRIDES := {
 	295177907: {"wall_h": 6.4, "roof_h": 1.6, "facade": "brick_red", "roof_mat": "metal_brown", "roof_kind": "hip", "trim": "white"}, # 16 Первомайская (С): 2-эт. красный кирпич
 	94158155:  {"wall_h": 6.6, "roof_h": 1.8, "facade": "plaster_cream", "roof_mat": "metal_red", "roof_kind": "hip", "trim": "white", "blue_band": true}, # 12 Первомайская (С): 2-эт. кремовый с синей полосой
 	94158153:  {"wall_h": 6.4, "roof_h": 1.6, "facade": "brick_light", "roof_mat": "slate", "roof_kind": "hip", "trim": "white"}, # 10 Первомайская (С): Соцзащита
+	# --- ул. Первомайская (8 -> 2, восток, у ЦРБ) ---
+	94158158:  {"wall_h": 6.4, "roof_h": 1.6, "facade": "plaster_lightblue", "roof_mat": "slate", "roof_kind": "hip", "trim": "white"}, # 8 Первомайская: 2-эт. голубой кирпич
+	854304521: {"wall_h": 3.2, "roof_h": 0.4, "facade": "brick_red", "roof_mat": "flat", "roof_kind": "flat", "trim": "white", "sign": "МАГАЗИН\nСОФОРА", "sign_bg": "orange"}, # 6 Первомайская (угол парка): павильон Софора
+	295178251: {"wall_h": 3.5, "facade": "brick_light", "roof_mat": "metal_red", "roof_kind": "hip", "trim": "white"}, # 6 Первомайская (С): светлый кирпич, красно-коричневая крыша
+	295178231: {"wall_h": 3.4, "facade": "brick_light", "roof_mat": "metal_red", "roof_kind": "hip", "trim": "white"}, # 4 Первомайская (С): светлый кирпич
+	242536055: {"wall_h": 6.5, "roof_h": 2.0, "facade": "brick_red", "roof_mat": "slate", "roof_kind": "gable", "trim": "white"}, # 2 Первомайская / Курортная: 2-эт. красный кирпич
+	366785345: {"wall_h": 3.8, "roof_h": 0.4, "facade": "brick_red", "roof_mat": "flat", "roof_kind": "flat", "trim": "white"}, # 2 Первомайская (Ю): вост. крыло ЦРБ
+	# --- ул. Фрунзе (42 -> 40, севернее Первомайской) ---
+	295178243: {"wall_h": 6.2, "roof_h": 0.4, "facade": "brick_light", "roof_mat": "flat", "roof_kind": "flat", "trim": "white"}, # 42 Фрунзе (В): 2-эт. светлый силикатный кирпич
+	295178249: {"wall_h": 6.3, "roof_h": 0.4, "facade": "brick_red", "roof_mat": "flat", "roof_kind": "flat", "trim": "white"}, # 40–42 Фрунзе (В): 2-эт. красный кирпич
+	295178248: {"wall_h": 3.5, "roof_h": 0.4, "facade": "plaster_pink", "roof_mat": "flat", "roof_kind": "flat", "trim": "white", "sign": "HOTEL\nVIKTORIA", "sign_bg": "green"}, # 42 Фрунзе (З): отель Viktoria
+	295178237: {"wall_h": 3.4, "facade": "brick_red", "roof_mat": "slate", "roof_kind": "gable", "trim": "white"}, # 41 Фрунзе: 1-эт. красный кирпич
+	295178212: {"wall_h": 3.4, "facade": "brick_red", "roof_mat": "slate", "roof_kind": "hip", "trim": "white"}, # 40 Фрунзе: 1-эт. красный кирпич
 }
 
 

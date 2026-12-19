@@ -11,7 +11,7 @@ const ENTERABLES := {
 	854304519: {"role": "cafe", "title": "Кафе «Софора»", "sign": "КАФЕ «СОФОРА»", "style": "cafe", "levels": 1, "wall_h": 3.8},
 	# --- Основные общественные здания вокруг парка, больницы и главных улиц ---
 	93952207: {"role": "hospital", "title": "Центральная поликлиника", "sign": "ПОЛИКЛИНИКА", "style": "clinic", "levels": 2, "wall_h": 6.4},
-	292819806: {"role": "hospital", "title": "Отрадненская ЦРБ", "sign": "ОТРАДНЕНСКАЯ ЦРБ", "style": "hospital", "levels": 2, "wall_h": 6.4},
+	292819806: {"role": "hospital", "title": "Отрадненская ЦРБ", "sign": "ОТРАДНЕНСКАЯ ЦРБ", "style": "hospital", "levels": 2, "wall_h": 11.8},
 	292819810: {"role": "hospital", "title": "ЦРБ — корпус №2", "sign": "СТАЦИОНАР ЦРБ", "style": "hospital_b", "levels": 1, "wall_h": 4.0},
 	93952189: {"role": "cinema", "title": "Кинотеатр «Заря»", "sign": "КИНОТЕАТР", "style": "cinema", "levels": 1, "wall_h": 5.8},
 	93952179: {"role": "pharmacy", "title": "Аптека Апрель", "sign": "АПТЕКА АПРЕЛЬ", "style": "pharmacy_green", "levels": 1, "wall_h": 3.7},
