@@ -1,0 +1,17 @@
+/Library/
+/Temp/
+/Obj/
+/Logs/
+/UserSettings/
+/MemoryCaptures/
+/Build/
+/Builds/
+*.csproj
+*.slnx
+*.sln
+*.user
+*.pidb
+*.booproj
+*.svd
+.vs/
+.idea/
